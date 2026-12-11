@@ -1,0 +1,54 @@
+{
+  "template": {
+    "path": "input/MINI_template.hwpx",
+    "title": "소프트웨어설계기술서(시험용 축약판)",
+    "page": {"size": "A4", "margin_mm": {"left": 25, "right": 25, "top": 25, "bottom": 15, "header": 10, "footer": 10}}
+  },
+  "sections": [
+    {"id": "1", "number": "1", "title": "개요", "level": 1, "children": [
+      {"id": "1.1", "number": "1.1", "title": "적용범위", "elements": [
+        {"kind": "kv_table", "caption": null, "keys": ["장비명", "장비약어", "버전번호"]}
+      ]},
+      {"id": "1.2", "number": "1.2", "title": "구성요소 목록", "must_list": ["design_ids"]}
+    ]},
+    {"id": "2", "number": "2", "title": "상세설계", "children": [
+      {"id": "2.1", "number": "2.1", "title": "CSC 상세설계", "children": [
+        {"id": "2.1.k", "number": "2.1.{k}", "title": "{csc.id} {csc.name} CSC({csc.abbr})", "repeat": {"per": "csc"}, "children": [
+          {"id": "2.1.k.n", "number": "2.1.{k}.{n}", "title": "{csu.id} {csu.name} CSU({csu.design_id})", "repeat": {"per": "csu"}, "children": [
+            {"id": "2.1.k.n.1", "number": "2.1.{k}.{n}.1", "title": "설계 제한사항", "elements": [
+              {"kind": "kv_table", "caption": "{csu.id} CSU 설계 제한사항", "head": ["구 분", "내 용"],
+               "keys": ["입력조건", "오류, 예외처리", "메모리 사용"]}
+            ]},
+            {"id": "2.1.k.n.2", "number": "2.1.{k}.{n}.2", "title": "함수설명", "open": true, "elements": [
+              {"kind": "fill_table", "role": "function_list", "caption": "{csu.id} CSU 변수·함수 목록", "columns": ["구분", "형식(반환 값)", "이 름", "기 능"]},
+              {"kind": "kv_table", "role": "function_detail", "repeat": {"per": "function", "select": "major"}, "min": 1,
+               "caption": "{func}() 함수 내역", "keys": ["기능", "모함수명", "소스파일명", "입 력", "출 력", "처 리"]}
+            ]}
+          ]}
+        ]}
+      ]},
+      {"id": "2.2", "number": "2.2", "title": "인터페이스 설계", "children": [
+        {"id": "2.2.1", "number": "2.2.1", "title": "외부 인터페이스", "children": [
+          {"id": "2.2.1.k", "number": "2.2.1.{k}", "title": "{ieir.ieir}({ieir.name})", "repeat": {"per": "ieir_ext"}, "children": [
+            {"id": "2.2.1.k.1", "number": "2.2.1.{k}.1", "title": "{ieir.ie}(*)", "elements": [
+              {"kind": "meta_table", "caption": "{ieir.ie} 데이터요소", "meta_keys": ["인터페이스명(식별자)", "송 신 처"], "columns": ["요소명", "타입", "크기(B)", "요소내용"]}
+            ]}
+          ]}
+        ]},
+        {"id": "2.2.2", "number": "2.2.2", "title": "내부 인터페이스", "children": [
+          {"id": "2.2.2.k", "number": "2.2.2.{k}", "title": "{ieir.ieir}({ieir.name})", "repeat": {"per": "ieir_int"}}
+        ]},
+        {"id": "2.2.3", "number": "2.2.3", "title": "사용자 인터페이스", "children": [
+          {"id": "2.2.3.k", "number": "2.2.3.{k}", "title": "{ieir.ieir}({ieir.name})", "repeat": {"per": "ieir_user"}, "children": [
+            {"id": "2.2.3.k.n", "number": "2.2.3.{k}.{n}", "title": "{u.u} {u.name}", "repeat": {"per": "u"}}
+          ]}
+        ]}
+      ]}
+    ]},
+    {"id": "3", "number": "3", "title": "요구사항 추적성", "must_list": ["design_ids", "requirement_ids", "test_ids"]}
+  ],
+  "appendices": [
+    {"id": "A", "title": "부록A 식별자 목록", "must_list": ["interface_ids", "interface_sub_ids", "u_ids"]}
+  ],
+  "removed": {"placeholders": ["D-AAA-XXX-001", "xx"]}
+}

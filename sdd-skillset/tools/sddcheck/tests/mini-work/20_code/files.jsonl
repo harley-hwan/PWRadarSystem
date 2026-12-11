@@ -1,0 +1,3 @@
+{"path":"src/radar.c","lang":"c","role":"src","lines":47,"sha256":"b8e9e0e32586a891309f56c1078ae764b19800560bc387e9004358c40f5c15aa"}
+{"path":"src/radar.h","lang":"c","role":"header","lines":21,"sha256":"95d2d39f86c5f482294c377d68ddbd8a6423e196108e54fccc576f79ed34f1d2"}
+{"path":"tools/gen.py","lang":"python","role":"tool","lines":15,"sha256":"4ef2e4b68f8a41eb4588e9ebc021ce9bd57e7fefd98ceae0e020d1bd5caa479d"}

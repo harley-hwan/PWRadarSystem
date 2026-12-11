@@ -1,0 +1,6 @@
+# 간이 색인기: mini-src를 색인한다(결과는 mini-work/20_code와 같아야 함)
+index
+--root
+{tests}/mini-src
+--out
+{case}/out

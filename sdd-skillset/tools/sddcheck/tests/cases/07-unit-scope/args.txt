@@ -1,0 +1,8 @@
+# 단위 모드: 요청 범위·첫 제목·이슈 블록 닫힘
+verify
+--work
+{tests}/mini-work
+--unit
+{case}/unit.md
+--scope
+1.2

@@ -1,0 +1,11 @@
+exit 1
+only
+V-FACT-01 2    # 없는 키, verified: false
+V-FACT-02 3    # 4 kHz, 21 µs, /W3
+V-FACT-03 2    # 줄 범위 밖, 없는 파일
+V-FACT-04 1    # 10 ms(수용됨)
+V-FACT-05 1    # not_measured 인용
+V-FACT-08 1    # L1-L3에 mr_detect 없음
+V-FMT-01 1     # {{S:radar.c}}
+V-WAIVE 1      # 오류 수용 시도
+waived 1

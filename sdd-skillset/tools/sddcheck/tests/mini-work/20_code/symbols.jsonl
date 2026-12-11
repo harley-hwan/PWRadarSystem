@@ -1,0 +1,21 @@
+{"id":"macro:MR_FILL","name":"MR_FILL","kind":"macro_function","path":"src/radar.c","line":42,"value":"mr_window_fill((w), (n))"}
+{"id":"fn:mr_window_fill","name":"mr_window_fill","kind":"function","path":"src/radar.c","line":6,"end":10,"signature":"void mr_window_fill(mr_real* w, uint32_t n)","return":"void","static":true,"exported":false}
+{"id":"fn:mr_compress","name":"mr_compress","kind":"function","path":"src/radar.c","line":12,"end":19,"signature":"MR_Status mr_compress(MR_Engine* e)","return":"MR_Status","static":false,"exported":true}
+{"id":"fn:mr_cfar_alpha","name":"mr_cfar_alpha","kind":"function","path":"src/radar.c","line":21,"end":24,"signature":"double mr_cfar_alpha(uint32_t n, double pfa)","return":"double","static":true,"exported":false}
+{"id":"fn:mr_detect","name":"mr_detect","kind":"function","path":"src/radar.c","line":26,"end":39,"signature":"int mr_detect(MR_Engine* e)","return":"int","static":false,"exported":true}
+{"id":"fn:mr_prepare","name":"mr_prepare","kind":"function","path":"src/radar.c","line":44,"end":47,"signature":"void mr_prepare(mr_real* w)","return":"void","static":false,"exported":true}
+{"id":"macro:MR_RADAR_H","name":"MR_RADAR_H","kind":"macro","path":"src/radar.h","line":2,"value":""}
+{"id":"macro:MR_MAX_CELLS","name":"MR_MAX_CELLS","kind":"macro","path":"src/radar.h","line":4,"value":"1024"}
+{"id":"struct:MR_Engine","name":"MR_Engine","kind":"struct","path":"src/radar.h","line":8}
+{"id":"field:MR_Engine.n_cells","name":"n_cells","kind":"field","path":"src/radar.h","line":9,"parent":"MR_Engine"}
+{"id":"field:MR_Engine.power","name":"power","kind":"field","path":"src/radar.h","line":10,"parent":"MR_Engine"}
+{"id":"field:MR_Engine.hit","name":"hit","kind":"field","path":"src/radar.h","line":11,"parent":"MR_Engine"}
+{"id":"field:MR_Engine.pfa","name":"pfa","kind":"field","path":"src/radar.h","line":12,"parent":"MR_Engine"}
+{"id":"field:MR_Engine.on_detect","name":"on_detect","kind":"field","path":"src/radar.h","line":13,"parent":"MR_Engine"}
+{"id":"enum:MR_Status","name":"MR_Status","kind":"enum","path":"src/radar.h","line":16}
+{"id":"typedef:MR_Status","name":"MR_Status","kind":"typedef","path":"src/radar.h","line":16}
+{"id":"enumerator:MR_Status.MR_OK","name":"MR_OK","kind":"enumerator","path":"src/radar.h","line":16,"parent":"MR_Status"}
+{"id":"enumerator:MR_Status.MR_ERR_ARG","name":"MR_ERR_ARG","kind":"enumerator","path":"src/radar.h","line":16,"parent":"MR_Status"}
+{"id":"typedef:mr_real","name":"mr_real","kind":"typedef","path":"src/radar.h","line":6}
+{"id":"fn:helper","name":"helper","kind":"function","path":"tools/gen.py","line":4,"end":6,"signature":"def helper(x)","return":"","static":false,"exported":true,"lang":"python"}
+{"id":"fn:main","name":"main","kind":"function","path":"tools/gen.py","line":9,"end":11,"signature":"def main()","return":"int","static":false,"exported":true,"lang":"python"}

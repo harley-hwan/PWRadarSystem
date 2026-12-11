@@ -1,0 +1,8 @@
+# 단위 모드: 문체·민감정보·추후결정·이슈 블록
+verify
+--work
+{tests}/mini-work
+--unit
+{case}/unit.md
+--scope
+1.2

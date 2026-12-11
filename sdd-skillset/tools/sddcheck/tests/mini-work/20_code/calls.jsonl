@@ -1,0 +1,4 @@
+{"caller":"fn:mr_compress","callee":"fn:mr_window_fill","path":"src/radar.c","line":16,"indirect":false,"heuristic":false}
+{"caller":"fn:mr_detect","callee":"fn:mr_cfar_alpha","path":"src/radar.c","line":29,"indirect":false,"heuristic":false}
+{"caller":"fn:mr_prepare","callee":"fn:mr_window_fill","path":"src/radar.c","line":46,"indirect":false,"heuristic":true,"via":"MR_FILL"}
+{"caller":"fn:main","callee":"fn:helper","path":"tools/gen.py","line":10,"indirect":false,"heuristic":false}

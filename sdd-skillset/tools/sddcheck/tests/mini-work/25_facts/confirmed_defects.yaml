@@ -1,0 +1,8 @@
+# G2에서 사람이 확정한 결함
+- id: KD-01
+  from: SD-003
+  csu: C12
+  title: 경계 셀 미판정
+  evidence: ["src/radar.c#L30-L31"]
+  document: true
+  sections: ["2.1.1.2.1"]

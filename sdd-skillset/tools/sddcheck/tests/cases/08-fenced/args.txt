@@ -1,0 +1,8 @@
+# 단위 모드: 응답 전체를 코드 펜스로 감쌈
+verify
+--work
+{tests}/mini-work
+--unit
+{case}/unit.md
+--scope
+1.2

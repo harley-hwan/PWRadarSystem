@@ -1,0 +1,10 @@
+exit 1
+only
+V-CODE-01 1    # mr_detct()
+V-CODE-02 2    # 목록의 mr_compress(), 내역의 mr_window_fill()(C11 소속)
+V-CODE-03 1    # 목록에 mr_cfar_alpha 없음
+V-CODE-04 1    # mr_detect() 형식 double ≠ int
+V-CODE-05 1    # mr_compress() → mr_cfar_alpha() 호출 없음
+V-CODE-06 1    # mr_cfar_alpha() 소스파일명 radar.h
+V-CODE-07 2    # e->pwr, MR_Engin
+V-CODE-08 1    # src/radr.c

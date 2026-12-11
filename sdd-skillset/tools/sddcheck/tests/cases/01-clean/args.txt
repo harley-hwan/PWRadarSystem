@@ -1,0 +1,9 @@
+# 깨끗한 원고: 오류·경고 0건이어야 한다
+verify
+--work
+{tests}/mini-work
+--manuscript
+{case}/manuscript
+--out
+{case}/out
+--quiet

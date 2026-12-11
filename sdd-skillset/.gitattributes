@@ -1,0 +1,8 @@
+# 줄바꿈 규칙은 저장소 루트 .gitattributes를 따른다(저장은 LF, .cmd·.ps1은 내려받을 때 CRLF).
+# 도구는 읽을 때 CRLF를 LF로 바꾸므로 어느 쪽이든 동작한다. 여기서는 루트에 없는 형식만 더한다.
+*.docx    binary
+*.hwp     binary
+*.hwpx    binary
+
+# 코드 색인은 sddcheck index가 만든 파일이다(언어 통계·PR 화면에서 접어 둔다).
+*.jsonl   linguist-generated=true

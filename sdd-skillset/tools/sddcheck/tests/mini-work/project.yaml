@@ -1,0 +1,16 @@
+# 시험용 작업 폴더(MiniRadar). 경로는 이 파일 기준 상대 경로.
+project:
+  system_name: MiniRadar
+  abbr: MRD
+  version: 1.0.0
+  baseline: v1.0
+  doc_no: "MRD-SDD-001"
+  doc_version: "1.0"
+  date: 2026-12-11
+inputs:
+  source_roots: [../mini-src]
+  exclude: ["**/build/**"]
+verify:
+  terms: {레이더: 레이다}
+  allow_identifiers: []
+  placeholders: ["홍길동"]

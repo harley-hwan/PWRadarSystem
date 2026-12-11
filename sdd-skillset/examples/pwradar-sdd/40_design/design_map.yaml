@@ -1,0 +1,489 @@
+# make_golden.ps1이 CSU_MAP.md에서 만든 설계 지도(실데이터 검증용)
+system:
+  name: PWRadarSystem
+  abbr: PWR
+  version: 1.0.0
+  baseline: v1.0.0
+
+csci:
+  - id: PWRC
+    name: "PWRadarCore 신호처리 엔진"
+    csc:
+      - id: C1
+        abbr: ENG
+        name: "엔진 제어"
+        files: ["PWRadarCore/src/pwr_engine.c"]
+        csu:
+          - id: C11
+            name: "엔진 수명주기 관리"
+            kind: SFR
+            design_id: D-PWR-SFR-001
+            files: ["PWRadarCore/src/pwr_engine.c"]
+            functions: [pwr_log, pwr_set_error, pwr_engine_last_error, pwr_engine_set_log, pwr_engine_create, pwr_engine_destroy, pwr_engine_set_state, pwr_engine_start, pwr_engine_stop, pwr_engine_pause, pwr_engine_resume, pwr_engine_run_state, pwr_engine_reset, pwr_engine_step, pwr_engine_start_worker, pwr_engine_stop_worker, pwr_abi_version, pwr_version_string, pwr_time_now_s, pwr_sleep_s, pwr_window_fill, pwr_next_pow2, pwr_fft_forward, pwr_fft_inverse]
+          - id: C12
+            name: "처리자원·보정 관리"
+            kind: ECRR
+            design_id: D-PWR-ECRR-001
+            files: ["PWRadarCore/src/pwr_engine.c"]
+            functions: [pwr_engine_free_buffers, pwr_engine_update_fast_copy, pwr_engine_compute_dims, pwr_stc_gain_at, pwr_engine_update_stc_gain, pwr_engine_refresh_calibration, pwr_engine_alloc_buffers, pwr_engine_check_dwell]
+          - id: C13
+            name: "실시간 CPI 처리 제어"
+            kind: SFR
+            design_id: D-PWR-SFR-002
+            files: ["PWRadarCore/src/pwr_engine.c"]
+            functions: [pwr_engine_lock_proc_fair, pwr_engine_process_cpi, pwr_engine_apply_pending_locked, pwr_engine_try_apply_pending, pwr_worker_main]
+          - id: C14
+            name: "프레임 게시"
+            kind: IDR
+            design_id: D-PWR-IDR-001
+            files: ["PWRadarCore/src/pwr_engine.c"]
+            functions: [pwr_frames_free_one, pwr_frames_release, pwr_frames_alloc, pwr_frame_begin, pwr_frame_publish, pwr_engine_frame_acquire, pwr_engine_frame_release, pwr_engine_frame_sequence, pwr_engine_get_stats]
+          - id: C15
+            name: "런타임 설정·표적 관리"
+            kind: SFR
+            design_id: D-PWR-SFR-003
+            files: ["PWRadarCore/src/pwr_engine.c"]
+            functions: [pwr_engine_get_config, pwr_engine_get_metrics, pwr_dims_equal, pwr_engine_reconfigure, pwr_engine_set_cfar, pwr_engine_set_cluster, pwr_engine_set_tracker, pwr_engine_set_mti, pwr_engine_set_windows, pwr_engine_set_scan_rate, pwr_engine_set_time_scale, pwr_engine_set_stc, pwr_engine_set_cursor_range_bin, pwr_engine_set_environment, pwr_engine_get_environment, pwr_engine_target_add, pwr_engine_target_update, pwr_engine_target_remove, pwr_engine_target_clear, pwr_engine_target_count, pwr_engine_target_at]
+      - id: C2
+        abbr: SIM
+        name: "신호 모의"
+        files: ["PWRadarCore/src/pwr_waveform.c", "PWRadarCore/src/pwr_sim.c"]
+        csu:
+          - id: C21
+            name: "파형·정합필터 생성"
+            kind: SFR
+            design_id: D-PWR-SFR-004
+            files: ["PWRadarCore/src/pwr_waveform.c"]
+            functions: [pwr_taper_at, pwr_waveform_build, pwr_waveform_release]
+          - id: C22
+            name: "표적 반사신호 모의"
+            kind: SFR
+            design_id: D-PWR-SFR-005
+            files: ["PWRadarCore/src/pwr_sim.c"]
+            functions: [pwr_pattern_prepare, pwr_pattern_oneway, pwr_pattern_elevation, pwr_swerling_amp, pwr_swerling_is_pulse_to_pulse, pwr_geom_compute, pwr_sim_generate_cpi]
+          - id: C23
+            name: "클러터 모의"
+            kind: SFR
+            design_id: D-PWR-SFR-006
+            files: ["PWRadarCore/src/pwr_sim.c"]
+            functions: [pwr_sim_clutter_spread_hz, pwr_sim_update_clutter_rho, pwr_sim_beam_on_land, pwr_sim_build_clutter_profile, pwr_sim_add_clutter]
+          - id: C24
+            name: "표적 운동·모의기 상태 관리"
+            kind: SFR
+            design_id: D-PWR-SFR-007
+            files: ["PWRadarCore/src/pwr_sim.c"]
+            functions: [pwr_sim_init, pwr_sim_release, pwr_sim_reset, pwr_sim_advance]
+      - id: C3
+        abbr: SPC
+        name: "신호처리"
+        files: ["PWRadarCore/src/pwr_chain.c"]
+        csu:
+          - id: C31
+            name: "펄스 압축"
+            kind: SFR
+            design_id: D-PWR-SFR-008
+            files: ["PWRadarCore/src/pwr_chain.c"]
+            functions: [pwr_chain_pulse_compress, pwr_chain_raw_profile]
+          - id: C32
+            name: "MTI 처리"
+            kind: SFR
+            design_id: D-PWR-SFR-009
+            files: ["PWRadarCore/src/pwr_chain.c"]
+            functions: [pwr_chain_mti]
+          - id: C33
+            name: "도플러 처리·산출물 생성"
+            kind: SFR
+            design_id: D-PWR-SFR-010
+            files: ["PWRadarCore/src/pwr_chain.c"]
+            functions: [pwr_chain_doppler, pwr_estimate_noise_floor, pwr_chain_products]
+          - id: C34
+            name: "전시영상 생성"
+            kind: SFR
+            design_id: D-PWR-SFR-011
+            files: ["PWRadarCore/src/pwr_chain.c"]
+            functions: [pwr_display_update_ppi, pwr_display_update_rti]
+      - id: C4
+        abbr: DET
+        name: "표적 탐지"
+        files: ["PWRadarCore/src/pwr_cfar.c"]
+        csu:
+          - id: C41
+            name: "CFAR 검출"
+            kind: SFR
+            design_id: D-PWR-SFR-012
+            files: ["PWRadarCore/src/pwr_cfar.c"]
+            functions: [pwr_alpha_ca, pwr_os_pfa, pwr_os_bias, pwr_tm_trim, pwr_tm_pfa, pwr_tm_bias, pwr_so_weights, pwr_so_pfa, pwr_go_pfa, pwr_cfar_pfa_of, pwr_cfar_solve_alpha, pwr_cfar_alloc, pwr_cfar_release, pwr_os_rank, pwr_cfar_tuning_sync, pwr_cfar_tuning, pwr_cfar_run]
+          - id: C42
+            name: "피크선택·군집화"
+            kind: SFR
+            design_id: D-PWR-SFR-013
+            files: ["PWRadarCore/src/pwr_cfar.c"]
+            functions: [pwr_cfar_peak_select, pwr_detection_cmp_desc, pwr_detections_sort, pwr_cluster_run]
+          - id: C43
+            name: "드웰 병합"
+            kind: SFR
+            design_id: D-PWR-SFR-014
+            files: ["PWRadarCore/src/pwr_cfar.c"]
+            functions: [pwr_plots_dwell_merge]
+      - id: C5
+        abbr: TRK
+        name: "표적 추적"
+        files: ["PWRadarCore/src/pwr_track.c"]
+        csu:
+          - id: C51
+            name: "칼만 필터"
+            kind: SFR
+            design_id: D-PWR-SFR-015
+            files: ["PWRadarCore/src/pwr_track.c"]
+            functions: [pwr_kf_predict, pwr_meas_cov, pwr_kf_gate, pwr_kf_update]
+          - id: C52
+            name: "자료 연관"
+            kind: SFR
+            design_id: D-PWR-SFR-016
+            files: ["PWRadarCore/src/pwr_track.c"]
+            functions: [pwr_assign_jv]
+          - id: C53
+            name: "트랙 관리"
+            kind: SFR
+            design_id: D-PWR-SFR-017
+            files: ["PWRadarCore/src/pwr_track.c"]
+            functions: [pwr_track_is_live, pwr_track_retire, pwr_tracker_init, pwr_tracker_release, pwr_tracker_reset, pwr_classify, pwr_popcount32, pwr_track_book_attempt, pwr_trail_push, pwr_track_init_from_detection, pwr_tracker_update]
+      - id: C6
+        abbr: CFG
+        name: "설정·시나리오 관리"
+        files: ["PWRadarCore/src/pwr_config.c", "PWRadarCore/src/pwr_scenario.c", "PWRadarCore/src/pwr_serial.c", "PWRadarCore/src/pwr_names.c"]
+        csu:
+          - id: C61
+            name: "레이다 설정 관리"
+            kind: SSR
+            design_id: D-PWR-SSR-001
+            files: ["PWRadarCore/src/pwr_config.c"]
+            functions: [pwr_config_default, pwr_sim_environment_default, pwr_config_clamp, pwr_verr, pwr_config_validate, pwr_config_derive, pwr_snr_single_pulse_db, pwr_max_range_for_snr]
+          - id: C62
+            name: "검증 시나리오 관리"
+            kind: SFR
+            design_id: D-PWR-SFR-018
+            files: ["PWRadarCore/src/pwr_scenario.c"]
+            functions: [pwr_add, pwr_add_polar, pwr_extent, pwr_turn, pwr_env, pwr_sc_noise_only, pwr_sc_single_air, pwr_sc_maritime, pwr_sc_mixed, pwr_sc_resolution, pwr_sc_crossing, pwr_sc_high_speed, pwr_sc_ecm, pwr_sc_range_walk, pwr_scenario_name, pwr_engine_load_scenario]
+          - id: C63
+            name: "설정·시나리오 직렬화"
+            kind: IDR
+            design_id: D-PWR-IDR-002
+            files: ["PWRadarCore/src/pwr_serial.c"]
+            functions: [pwr_ser_put, pwr_ser_double, pwr_ser_fields, pwr_ser_trim, pwr_ser_eq, pwr_ser_assign, pwr_config_save, pwr_engine_scenario_save, pwr_engine_scenario_load]
+          - id: C64
+            name: "명칭 변환"
+            kind: ETR
+            design_id: D-PWR-ETR-001
+            files: ["PWRadarCore/src/pwr_names.c"]
+            functions: [pwr_status_string, pwr_window_name, pwr_mti_name, pwr_cfar_name, pwr_swerling_name, pwr_class_name, pwr_track_state_name]
+      - id: C7
+        abbr: LIB
+        name: "공통 기반"
+        files: ["PWRadarCore/src/pwr_fft.c", "PWRadarCore/src/pwr_math.c", "PWRadarCore/src/pwr_platform.c", "PWRadarCore/src/pwr_guard.c", "tools/check_name_collisions.py"]
+        csu:
+          - id: C71
+            name: "고속 푸리에 변환"
+            kind: IDR
+            design_id: D-PWR-IDR-003
+            files: ["PWRadarCore/src/pwr_fft.c"]
+            functions: [pwr_bit_reverse, pwr_fft_plan_create, pwr_fft_plan_destroy, pwr_fft_permute, pwr_fft_radix2_stage, pwr_fft_radix4_stage, pwr_fft_core, pwr_fft_run, pwr_ifft_run, pwr_fftshift, pwr_fftshift_real]
+          - id: C72
+            name: "수치 연산"
+            kind: IDR
+            design_id: D-PWR-IDR-004
+            files: ["PWRadarCore/src/pwr_math.c"]
+            functions: [pwr_window_taylor, pwr_window_chebyshev, pwr_window_generate, pwr_window_coherent_gain, pwr_window_enbw, pwr_rng_seed, pwr_rng_u32, pwr_rng_uniform, pwr_rng_uniform_pos, pwr_rng_normal, pwr_rng_exponential, pwr_rng_chi2_norm, pwr_rng_gamma, pwr_rng_cgauss, pwr_rng_phasor, pwr_sort_f32, pwr_select_kth_f32, pwr_mat_mul, pwr_mat_mul_t, pwr_mat2_inv, pwr_mat_symmetrise, pwr_mahalanobis2, pwr_pow2_ceil, pwr_bessel_i0, pwr_erfc_inv, pwr_clampd, pwr_clampf, pwr_clampi, pwr_maxu, pwr_minu, pwr_clampu32, pwr_maxi, pwr_mini, pwr_maxd, pwr_mind, pwr_pow_to_db, pwr_mag_to_db, pwr_db_to_pow, pwr_db_to_amp, pwr_deg_to_rad, pwr_rad_to_deg, pwr_wrap360, pwr_wrap180, pwr_angle_diff, pwr_c, pwr_cadd, pwr_csub, pwr_cmul, pwr_cmul_conj, pwr_cscale, pwr_cconj, pwr_cabs2, pwr_cabs, pwr_cexpj, pwr_is_pow2, pwr_parabolic_peak, pwr_ewma]
+          - id: C73
+            name: "플랫폼 추상화"
+            kind: ECRR
+            design_id: D-PWR-ECRR-002
+            files: ["PWRadarCore/src/pwr_platform.c"]
+            functions: [pwr_aligned_alloc, pwr_aligned_free, pwr_clock_init, pwr_plat_now_s, pwr_plat_sleep_s, pwr_plat_yield, pwr_mutex_init, pwr_mutex_destroy, pwr_mutex_lock, pwr_mutex_trylock, pwr_mutex_unlock, pwr_cond_init, pwr_cond_destroy, pwr_cond_wait, pwr_cond_wait_timed, pwr_cond_signal, pwr_cond_broadcast, pwr_thread_trampoline, pwr_thread_create, pwr_thread_join, pwr_cpu_count, pwr_atomic_load_i32, pwr_atomic_store_i32, pwr_atomic_add_i32, pwr_atomic_cas_i32, pwr_atomic_load_u64, pwr_atomic_store_u64, pwr_atomic_fence, pwr_raw_now_s, pwr_clock_once_fn, pwr_aligned_calloc]
+          - id: C74
+            name: "ABI 무결성 검사"
+            kind: SSR
+            design_id: D-PWR-SSR-002
+            files: ["PWRadarCore/src/pwr_guard.c", "tools/check_name_collisions.py"]
+            functions: [splice_continuations, strip_noise, collect_public_identifiers, discover_sdk_roots, collect_sdk_macros, main]
+      - id: C8
+        abbr: VER
+        name: "성능 검증"
+        files: ["PWRadarCore/src/pwr_score.c", "PWRadarCore/src/pwr_selftest.c"]
+        csu:
+          - id: C81
+            name: "추적 성능 채점"
+            kind: SQR
+            design_id: D-PWR-SQR-001
+            files: ["PWRadarCore/src/pwr_score.c"]
+            functions: [pwr_score_clear_slot, pwr_scorer_init, pwr_score_slot, pwr_scorer_update]
+          - id: C82
+            name: "내장 자체시험"
+            kind: SQR
+            design_id: D-PWR-SQR-002
+            files: ["PWRadarCore/src/pwr_selftest.c"]
+            functions: [pwr_tprintf, pwr_check, pwr_test_fft, pwr_test_windows, pwr_test_order_stats, pwr_test_assignment, pwr_test_linalg, pwr_test_engine, pwr_test_add_target, pwr_test_engine_rotating, pwr_test_add_polar, pwr_test_range_accuracy, pwr_test_doppler_accuracy, pwr_test_pfa, pwr_test_tracking, pwr_test_cfar_families, pwr_test_rotating_dwell, pwr_test_rotating_track, pwr_pd_nonfluctuating, pwr_test_pd_engine, pwr_test_pd, pwr_test_serialise, pwr_test_profile_peak, pwr_test_horizon, pwr_test_csc2, pwr_test_clutter_power, pwr_test_scan_modulation, pwr_test_clutter_alarms, pwr_test_k_clutter, pwr_test_echo_extent, pwr_test_extent, pwr_test_turn_rmse, pwr_test_manoeuvre, pwr_test_birth_speed, pwr_test_birth_seed, pwr_self_test_run, pwr_self_test, pwr_self_test_quick]
+  - id: PWRU
+    name: "PWRadarUI 검증 콘솔"
+    csc:
+      - id: U1
+        abbr: APP
+        name: "응용 제어"
+        files: ["PWRadarUI/src/main.c", "PWRadarUI/src/ui_app.c"]
+        csu:
+          - id: U11
+            name: "명령행 처리"
+            kind: SFR
+            design_id: D-PWR-SFR-019
+            files: ["PWRadarUI/src/main.c"]
+            functions: [on_console_ctrl, on_signal, install_interrupt_handlers, fatal, print_usage, run_selftest, read_text_file, write_text_file, run_save, score_scenario, run_score, main]
+          - id: U12
+            name: "콘솔 주 루프·화면 배치"
+            kind: SFR
+            design_id: D-PWR-SFR-020
+            files: ["PWRadarUI/src/ui_app.c"]
+            functions: [app_max, app_maxi, app_logf, app_core_log, app_scenario_count, app_history_clear, app_history_feed, app_create, app_destroy, app_draw_toolbar, app_draw_help, app_draw_status, app_hotkeys, app_write_ppm, app_step]
+          - id: U13
+            name: "운용 제어 패널"
+            kind: SFR
+            design_id: D-PWR-SFR-021
+            files: ["PWRadarUI/src/ui_app.c"]
+            functions: [app_item_window, app_item_mti, app_item_cfar, app_item_assoc, app_item_scenario, app_item_cmap, app_item_swerling, app_panel_waveform, app_panel_process, app_panel_detect, app_panel_track, app_panel_scenario, app_panel_display]
+          - id: U14
+            name: "표적정보 보고 패널"
+            kind: SFR
+            design_id: D-PWR-SFR-022
+            files: ["PWRadarUI/src/ui_app.c"]
+            functions: [app_cell_track, app_cell_plot, app_cell_verify, app_cell_target, app_draw_right, app_draw_readouts]
+          - id: U15
+            name: "신호 영상 전시 화면"
+            kind: SFR
+            design_id: D-PWR-SFR-023
+            files: ["PWRadarUI/src/ui_app.c"]
+            functions: [app_draw_scope, app_draw_rd, app_draw_rti, app_draw_spectrum]
+      - id: U2
+        abbr: DSP
+        name: "전시"
+        files: ["PWRadarUI/src/ui_ppi.c", "PWRadarUI/src/ui_plot.c", "PWRadarUI/src/ui_history.c", "PWRadarUI/src/ui_colormap.c"]
+        csu:
+          - id: U21
+            name: "PPI 전시"
+            kind: SFR
+            design_id: D-PWR-SFR-024
+            files: ["PWRadarUI/src/ui_ppi.c"]
+            functions: [ui_max_d, ui_ppi_init, ui_ppi_release, ui_ppi_layout, ui_ppi_build_lut, ui_ppi_polar_to_px, ui_ppi_enu_to_px, ui_track_colour, ui_ppi_input, ui_ppi_draw_video, ui_ppi_draw_rings, ui_ppi_draw_beam, ui_ppi_draw_plot_history, ui_ppi_draw_paths, ui_ppi_find_track, ui_ppi_draw_detections, ui_ppi_draw_covariance, ui_ppi_draw_tracks, ui_ppi_draw_truth, ui_ppi_draw]
+          - id: U22
+            name: "과학 플롯"
+            kind: SFR
+            design_id: D-PWR-SFR-025
+            files: ["PWRadarUI/src/ui_plot.c"]
+            functions: [ui_nice_step, ui_format_tick, ui_ticks_linear, ui_ticks_log, ui_axes_init, ui_axes_set_lim, ui_axes_set_full, ui_axes_reset_view, ui_axes_set_title, ui_axes_layout, ui_axes_x2px, ui_axes_y2px, ui_axes_px2x, ui_axes_px2y, ui_axes_zoom_about, ui_axes_input, ui_axes_draw_bg, ui_axes_draw_frame, ui_axes_draw_overlay, ui_plot_trace_decim, ui_plot_line, ui_plot_stairs, ui_plot_line_xy, ui_plot_area, ui_plot_scatter, ui_plot_vline, ui_plot_hline, ui_legend, ui_imagesc, ui_colorbar]
+          - id: U23
+            name: "전시 이력 관리"
+            kind: IDR
+            design_id: D-PWR-IDR-005
+            files: ["PWRadarUI/src/ui_history.c"]
+            functions: [ui_pathset_init, ui_pathset_release, ui_pathset_clear, ui_pathset_begin_frame, ui_pathset_get, ui_pathset_point, ui_pathset_prune, ui_plot_history_init, ui_plot_history_release, ui_plot_history_clear, ui_plot_history_push, ui_plot_history_prune]
+          - id: U24
+            name: "컬러맵"
+            kind: ETR
+            design_id: D-PWR-ETR-002
+            files: ["PWRadarUI/src/ui_colormap.c"]
+            functions: [ui_build_one, ui_colormap_init, ui_colormap, ui_colormap_name, ui_colormap_sample]
+      - id: U3
+        abbr: GUI
+        name: "GUI 프레임워크"
+        files: ["PWRadarUI/src/ui_widget.c", "PWRadarUI/src/ui_gfx.c", "PWRadarUI/src/ui_font_data.c", "PWRadarUI/src/ui_font.h", "PWRadarUI/src/ui_theme.h", "tools/gen_font.py"]
+        csu:
+          - id: U31
+            name: "즉시모드 위젯"
+            kind: SFR
+            design_id: D-PWR-SFR-026
+            files: ["PWRadarUI/src/ui_widget.c"]
+            functions: [ui_id, ui_ctx_init, ui_ctx_event, ui_frame_begin, ui_frame_end, ui_popup_open, ui_hit, ui_behave, ui_key_pressed, ui_panel, ui_group, ui_label, ui_label_dim, ui_readout, ui_separator, ui_draw_button_face, ui_button, ui_button_accent, ui_toggle, ui_checkbox, ui_radio, ui_slider_to_norm, ui_slider_from_norm, ui_slider, ui_slider_int, ui_edit_start, ui_edit_parse, ui_edit_double, ui_popup_input, ui_popup_draw, ui_combo, ui_tabs, ui_scrollbar, ui_splitter_v, ui_splitter_h, ui_table, ui_stack_begin, ui_stack_row, ui_stack_row_split, ui_stack_remaining]
+          - id: U32
+            name: "소프트웨어 렌더러"
+            kind: SFR
+            design_id: D-PWR-SFR-027
+            files: ["PWRadarUI/src/ui_gfx.c"]
+            functions: [ui_color_alpha, ui_color_mix, ui_clamp255, ui_color_scale, ui_rect_contains, ui_rect_intersect, ui_rect_inset, ui_rect_empty, ui_canvas_bind, ui_clip_push, ui_clip_pop, ui_clip_reset, ui_blend, ui_pixel, ui_pixel_cov, ui_clear, ui_fill_rect, ui_frame_rect, ui_frame_rect_w, ui_fill_gradient_v, ui_hline, ui_vline, ui_hline_dash, ui_vline_dash, ui_line, ui_polyline, ui_line_dash, ui_arrow, ui_fill_poly, ui_fill_circle, ui_frame_circle, ui_arc, ui_fill_round_rect, ui_frame_round_rect, ui_marker, ui_utf8_next, ui_glyph_for, ui_draw_glyph, ui_text, ui_text_width, ui_text_aligned, ui_text_vertical, ui_font_ascent, ui_font_descent, ui_font_line_height, ui_text_in_rect, ui_blit_field, ui_blit_field_u8, ui_rect, ui_px_at, ui_row_at]
+          - id: U33
+            name: "글꼴 데이터"
+            kind: ETR
+            design_id: D-PWR-ETR-003
+            files: ["PWRadarUI/src/ui_font_data.c", "PWRadarUI/src/ui_font.h", "PWRadarUI/src/ui_theme.h", "tools/gen_font.py"]
+            functions: [render_face, emit, main]
+      - id: U4
+        abbr: PLT
+        name: "플랫폼 계층"
+        files: ["PWRadarUI/src/ui_platform_win32.c", "PWRadarUI/src/ui_platform_x11.c"]
+        csu:
+          - id: U41
+            name: "Win32 플랫폼"
+            kind: ECRR
+            design_id: D-PWR-ECRR-003
+            files: ["PWRadarUI/src/ui_platform_win32.c"]
+            functions: [ui_push, ui_push_simple, ui_release_dib, ui_resize_dib, ui_translate_key, ui_current_mods, ui_wndproc, ui_plat_create, ui_plat_destroy, ui_plat_poll, ui_plat_wait, ui_plat_pixels, ui_plat_width, ui_plat_height, ui_plat_stride, ui_plat_present, ui_plat_set_cursor, ui_plat_set_title, ui_plat_now_s, ui_plat_sleep_s]
+          - id: U42
+            name: "X11 플랫폼"
+            kind: ECRR
+            design_id: D-PWR-ECRR-004
+            files: ["PWRadarUI/src/ui_platform_x11.c"]
+            functions: [ui_push, ui_release_image, ui_resize_image, ui_translate_keysym, ui_translate_state, ui_plat_create, ui_plat_destroy, ui_pump, ui_plat_poll, ui_plat_wait, ui_plat_pixels, ui_plat_width, ui_plat_height, ui_plat_stride, ui_plat_present, ui_plat_set_cursor, ui_plat_set_title, ui_plat_now_s, ui_plat_sleep_s]
+
+interfaces:
+  external:
+    - ieir: D-PWR-IEIR-001
+      name: "PWRC 공개 API"
+      ie: IE-0001
+      iec: IEC-0001
+      iep: IEP-0001
+    - ieir: D-PWR-IEIR-002
+      name: "설정·시나리오 파일"
+      ie: IE-0002
+      iec: IEC-0002
+      iep: IEP-0002
+    - ieir: D-PWR-IEIR-003
+      name: "화면 캡처"
+      ie: IE-0003
+      iec: IEC-0003
+      iep: IEP-0003
+    - ieir: D-PWR-IEIR-004
+      name: "명령행·시험 자동화"
+      ie: IE-0004
+      iec: IEC-0004
+      iep: IEP-0004
+    - ieir: D-PWR-IEIR-005
+      name: "윈도우 시스템"
+      ie: IE-0005
+      iec: IEC-0005
+      iep: IEP-0005
+  internal:
+    - ieir: D-PWR-IEIR-006
+      name: "실행 제어"
+      ii: II-0006
+      iic: IIC-0006
+      iip: IIP-0006
+    - ieir: D-PWR-IEIR-007
+      name: "설정 우편함"
+      ii: II-0007
+      iic: IIC-0007
+      iip: IIP-0007
+    - ieir: D-PWR-IEIR-008
+      name: "프레임 삼중 버퍼"
+      ii: II-0008
+      iic: IIC-0008
+      iip: IIP-0008
+    - ieir: D-PWR-IEIR-009
+      name: "CPI 데이터 큐브"
+      ii: II-0009
+      iic: IIC-0009
+      iip: IIP-0009
+    - ieir: D-PWR-IEIR-010
+      name: "진단 로그 콜백"
+      ii: II-0010
+      iic: IIC-0010
+      iip: IIP-0010
+    - ieir: D-PWR-IEIR-011
+      name: "UI 이벤트 큐"
+      ii: II-0011
+      iic: IIC-0011
+      iip: IIP-0011
+    - ieir: D-PWR-IEIR-012
+      name: "즉시모드 GUI 문맥"
+      ii: II-0012
+      iic: IIC-0012
+      iip: IIP-0012
+  user:
+    - ieir: D-PWR-IEIR-013
+      name: "레이다 운용 제어"
+      items:
+        - {u: U-0001, name: "툴바", csu: U12}
+        - {u: U-0002, name: "RF 탭", csu: U13}
+        - {u: U-0003, name: "DSP 탭", csu: U13}
+        - {u: U-0004, name: "CFAR 탭", csu: U13}
+        - {u: U-0005, name: "Track 탭", csu: U13}
+        - {u: U-0006, name: "Scene 탭", csu: U13}
+        - {u: U-0007, name: "View 탭", csu: U13}
+        - {u: U-0008, name: "단축키·도움말", csu: U12}
+    - ieir: D-PWR-IEIR-014
+      name: "레이다 영상 전시"
+      items:
+        - {u: U-0009, name: "PPI", csu: U21}
+        - {u: U-0010, name: "거리-도플러 맵", csu: U15}
+        - {u: U-0011, name: "A-scope", csu: U15}
+        - {u: U-0012, name: "RTI 워터폴·도플러 스펙트럼", csu: U15}
+    - ieir: D-PWR-IEIR-015
+      name: "표적정보·검증 보고"
+      items:
+        - {u: U-0013, name: "보고 패널", csu: U14}
+        - {u: U-0014, name: "판독창", csu: U14}
+        - {u: U-0015, name: "상태표시줄", csu: U12}
+
+requirements:
+  provisional: true
+  items:
+    - {id: R-PWR-SFR-001, name: "수신신호 모의", summary: "표적·열잡음·클러터·재밍·다중경로를 포함한 수신 I/Q 합성"}
+    - {id: R-PWR-SFR-002, name: "펄스 압축", summary: "LFM 정합필터 압축과 부엽 제어"}
+    - {id: R-PWR-SFR-003, name: "MTI 및 도플러 처리", summary: "고정 클러터 억제, 시선속도 분리"}
+    - {id: R-PWR-SFR-004, name: "적응 임계 탐지", summary: "일정 오경보확률 CFAR 탐지"}
+    - {id: R-PWR-SFR-005, name: "플롯 추출", summary: "군집화·드웰 병합·정밀 위치 추정"}
+    - {id: R-PWR-SFR-006, name: "다표적 추적", summary: "연관·필터링·트랙 수명 관리"}
+    - {id: R-PWR-SFR-007, name: "레이다 영상 전시", summary: "PPI·거리-도플러 맵·A-scope·RTI·스펙트럼 실시간 전시"}
+    - {id: R-PWR-SFR-008, name: "운용 제어", summary: "실행 상태·처리 파라미터·표적 구성의 실시간 조작"}
+    - {id: R-PWR-SFR-009, name: "검증 시나리오 및 성능 채점", summary: "내장 시나리오 재현과 진실값 대비 정량 채점"}
+    - {id: R-PWR-SFR-010, name: "표적정보 보고", summary: "트랙·플롯·채점·표적·로그 보고와 판독"}
+    - {id: R-PWR-IEIR-001, name: "엔진 프로그래밍 인터페이스", summary: "C ABI 공개 API 제공"}
+    - {id: R-PWR-IEIR-002, name: "설정·시나리오 파일", summary: "평문 파일 저장·적재"}
+    - {id: R-PWR-IEIR-003, name: "명령행 시험 자동화", summary: "무인 시험과 결과 반환"}
+    - {id: R-PWR-IEIR-004, name: "화면 캡처", summary: "콘솔 화면 영상 파일 출력"}
+    - {id: R-PWR-IEIR-005, name: "윈도우 시스템 연동", summary: "Windows·Linux 동일 화면·입력"}
+    - {id: R-PWR-IDR-001, name: "dB 보정 일관성", summary: "잡음 바닥 0 dB, 모든 dB 값의 SNR 기준"}
+    - {id: R-PWR-IDR-002, name: "산출물 일관성", summary: "찢김 없는 프레임 스냅숏"}
+    - {id: R-PWR-IDR-003, name: "수치 정확도", summary: "FFT·수치 연산 정확도"}
+    - {id: R-PWR-SSR-001, name: "입력 검증", summary: "범위·일관성 검증 후 적용"}
+    - {id: R-PWR-SSR-002, name: "스레드 안전성", summary: "교착·경쟁 없는 다중 스레드 호출"}
+    - {id: R-PWR-SSR-003, name: "바이너리 무결성", summary: "ABI 불일치 실행 방지"}
+    - {id: R-PWR-ECRR-001, name: "이식성 및 외부 의존성 배제", summary: "Windows x64·Linux x86-64, 외부 라이브러리 무의존"}
+    - {id: R-PWR-ECRR-002, name: "실시간 처리 성능", summary: "기본 형상 CPI 주기 내 처리"}
+    - {id: R-PWR-ECRR-003, name: "자원 상한", summary: "운용 중 메모리 증가 없음, 고정 용량"}
+    - {id: R-PWR-SQR-001, name: "내장 자체시험", summary: "수치·탐지·추적 정확도 자동 시험"}
+    - {id: R-PWR-SQR-002, name: "정량 성능 채점", summary: "시나리오별 추적 성능 지표 산출과 판정"}
+    - {id: R-PWR-SQR-003, name: "무경고 빌드 및 이름 충돌 방지", summary: "경고 없는 빌드, 공개 식별자 충돌 점검"}
+
+tests:
+  - {id: T-PWR-ST-01, name: "자체시험 T1: FFT 대 DFT 정확도"}
+  - {id: T-PWR-ST-02, name: "자체시험 T2: 창 함수 9종"}
+  - {id: T-PWR-ST-03, name: "자체시험 T3: 정렬·quickselect"}
+  - {id: T-PWR-ST-04, name: "자체시험 T4: 전역 최적 할당(GNN)"}
+  - {id: T-PWR-ST-05, name: "자체시험 T5: 2×2 선형대수"}
+  - {id: T-PWR-ST-06, name: "자체시험 T6: 펄스 압축 거리"}
+  - {id: T-PWR-ST-07, name: "자체시험 T7: 도플러 축"}
+  - {id: T-PWR-ST-08, name: "자체시험 T8: CFAR Pfa"}
+  - {id: T-PWR-ST-09, name: "자체시험 T9: 종단간 추적"}
+  - {id: T-PWR-ST-10, name: "자체시험 T10: CFAR 방식별 Pfa"}
+  - {id: T-PWR-ST-11, name: "자체시험 T11: 회전 드웰 병합"}
+  - {id: T-PWR-ST-12, name: "자체시험 T12: 트랙 수명주기"}
+  - {id: T-PWR-ST-13, name: "자체시험 T13: 탐지확률 대 이론값"}
+  - {id: T-PWR-ST-14, name: "자체시험 T14: 직렬화"}
+  - {id: T-PWR-ST-15, name: "자체시험 T15: 전파 수평선"}
+  - {id: T-PWR-ST-16, name: "자체시험 T16: csc² 고각 패턴"}
+  - {id: T-PWR-ST-17, name: "자체시험 T17: 주사 변조와 MTI"}
+  - {id: T-PWR-ST-18, name: "자체시험 T18: 뾰족한 해면(K 분포)"}
+  - {id: T-PWR-ST-19, name: "자체시험 T19: 확장 표적"}
+  - {id: T-PWR-ST-20, name: "자체시험 T20: 선회 표적 추적"}
+  - {id: T-PWR-ST-21, name: "자체시험 T21: 속도 초기값"}
+  - {id: T-PWR-SC-00, name: "시나리오 0 채점: 잡음 전용"}
+  - {id: T-PWR-SC-01, name: "시나리오 1 채점: 단일 접근 항공기"}
+  - {id: T-PWR-SC-02, name: "시나리오 2 채점: 해면 클러터 속 해상 상황"}
+  - {id: T-PWR-SC-03, name: "시나리오 3 채점: 공중·수상 혼합"}
+  - {id: T-PWR-SC-04, name: "시나리오 4 채점: 거리·도플러 분해능 쌍"}
+  - {id: T-PWR-SC-05, name: "시나리오 5 채점: 교차 표적(연관)"}
+  - {id: T-PWR-SC-06, name: "시나리오 6 채점: 고속 접근(도플러 접힘)"}
+  - {id: T-PWR-SC-07, name: "시나리오 7 채점: 강우·잡음 재밍"}
+  - {id: T-PWR-SC-08, name: "시나리오 8 채점: 탐지거리 변화"}
+  - {id: T-PWR-BD-01, name: "빌드 점검: `/W4` 컴파일러 경고"}
+  - {id: T-PWR-UI-01, name: "화면 캡처 회귀: `--capture 600`"}
+
+order:
+  csc: [C1, C2, C3, C4, C5, C6, C7, C8, U1, U2, U3, U4]

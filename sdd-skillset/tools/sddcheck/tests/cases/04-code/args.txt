@@ -1,0 +1,8 @@
+# 단위 모드: CSU 하나(2.1.1.2)의 코드 식별자·함수 목록·함수 내역 검사
+verify
+--work
+{tests}/mini-work
+--unit
+{case}/unit.md
+--scope
+2.1.1.2

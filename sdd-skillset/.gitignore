@@ -1,0 +1,11 @@
+# 실행 파일(bin/*.exe, 개당 약 35 MB)과 전달용 압축 파일은 저장소에 넣지 않는다.
+# 실행 파일은 `sdd.cmd build-tools`로 만들고, 전달은 `sdd.cmd pack`으로 만든 zip으로 한다.
+dist/
+bin/
+tools/*/bin/
+tools/*/obj/
+
+# 예제 작업 폴더에서 실행할 때마다 다시 생기는 것
+examples/*/70_verify/report.*
+examples/*/45_units/
+examples/*/80_output/SDD.docx

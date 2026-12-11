@@ -1,0 +1,13 @@
+exit 1
+only
+V-STY-01 1     # 아마 … 것이다
+V-STY-02 1     # 표 3 ('표 2개'는 번호가 아님)
+V-STY-03 2     # D-AAA-XXX-001, project.yaml의 '홍길동'
+V-STY-04 1     # 매우 효율적
+V-STY-05 1     # 우리
+V-STY-06 1     # 반환합니다
+V-STY-07 1     # 레이더 → 레이다
+V-STY-08 1     # 이메일
+V-STY-09 1     # 信号 (코드 스팬 속 处理는 제외)
+V-ISS-01 1     # @@ISSUES 항목
+V-ISS-02 1     # 추후결정

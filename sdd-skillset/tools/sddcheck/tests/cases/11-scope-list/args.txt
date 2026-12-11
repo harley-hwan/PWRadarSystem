@@ -1,0 +1,8 @@
+# 단위 모드: 쉼표 범위 목록과 '='(그 제목만, 하위 절 제외)
+verify
+--work
+{tests}/mini-work
+--unit
+{case}/unit.md
+--scope
+1=,1.1

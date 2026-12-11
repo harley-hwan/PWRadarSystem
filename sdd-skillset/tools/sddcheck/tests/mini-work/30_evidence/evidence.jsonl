@@ -1,0 +1,3 @@
+{"key": "test.selftest.summary", "value": "21/21 PASS", "cmd": "minirad --selftest", "exit": 0, "log": "work/30_evidence/logs/selftest.txt"}
+{"key": "perf.cpi_ms", "value": 1.25, "unit": "ms", "cmd": "minirad --bench", "exit": 0}
+{"key": "perf.linux_cpi_ms", "value": null, "status": "not_measured", "reason": "Linux 환경 없음"}

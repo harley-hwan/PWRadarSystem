@@ -1,0 +1,10 @@
+# 단위 모드: 근거 태그·수치 대조·수용 기록
+verify
+--work
+{tests}/mini-work
+--unit
+{case}/unit.md
+--scope
+1.2
+--waivers
+{case}/waivers.yaml

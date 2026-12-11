@@ -1,0 +1,143 @@
+{
+  "template": {
+    "path": "별첨1-5. SW기술문서-03 소프트웨어설계기술서(SDD).hwp",
+    "title": "소프트웨어설계기술서(SDD)",
+    "page": {"size": "A4", "margin_mm": {"left": 25, "right": 25, "top": 25, "bottom": 15, "header": 10, "footer": 10}}
+  },
+  "sections": [
+    {"id": "1", "number": "1", "title": "개요", "children": [
+      {"id": "1.1", "number": "1.1", "title": "적용범위"},
+      {"id": "1.2", "number": "1.2", "title": "문서 개요", "children": [
+        {"id": "1.2.1", "number": "1.2.1", "title": "문서목적"},
+        {"id": "1.2.2", "number": "1.2.2", "title": "보안 및 주의사항"},
+        {"id": "1.2.3", "number": "1.2.3", "title": "식별자 부여 규칙", "open": true}
+      ]}
+    ]},
+    {"id": "2", "number": "2", "title": "소프트웨어 설계시 고려사항", "children": [
+      {"id": "2.1", "number": "2.1", "title": "설계 정책", "children": [
+        {"id": "2.1.1", "number": "2.1.1", "title": "개발 적용 모델"},
+        {"id": "2.1.2", "number": "2.1.2", "title": "자동화도구"},
+        {"id": "2.1.3", "number": "2.1.3", "title": "개발방법론"},
+        {"id": "2.1.4", "number": "2.1.4", "title": "적용 다이어그램"},
+        {"id": "2.1.5", "number": "2.1.5", "title": "마이크로 프로세스 탑재형 소프트웨어 설계"}
+      ]},
+      {"id": "2.2", "number": "2.2", "title": "상태와 모드"},
+      {"id": "2.3", "number": "2.3", "title": "상용제품/공개SW 활용방안"},
+      {"id": "2.4", "number": "2.4", "title": "보안방안", "children": [
+        {"id": "2.4.1", "number": "2.4.1", "title": "데이터베이스 보안", "open": true}
+      ]},
+      {"id": "2.5", "number": "2.5", "title": "시스템 메시지관리 및 오류 대처방안"},
+      {"id": "2.6", "number": "2.6", "title": "재활용방안", "children": [
+        {"id": "2.6.1", "number": "2.6.1", "title": "재활용 가능 SW 식별"},
+        {"id": "2.6.2", "number": "2.6.2", "title": "유지보수를 위한 고려사항"}
+      ]},
+      {"id": "2.7", "number": "2.7", "title": "요구사항에 대한 결정사항", "children": [
+        {"id": "2.7.1", "number": "2.7.1", "title": "소프트웨어 기능요구 결정사항"},
+        {"id": "2.7.2", "number": "2.7.2", "title": "내․외부 인터페이스 요구 결정사항"},
+        {"id": "2.7.3", "number": "2.7.3", "title": "데이터 처리 요구 결정사항"},
+        {"id": "2.7.4", "number": "2.7.4", "title": "안전․보안 요구 결정사항"},
+        {"id": "2.7.5", "number": "2.7.5", "title": "환경․컴퓨터자원 요구 결정사항"}
+      ]},
+      {"id": "2.8", "number": "2.8", "title": "인터페이스 설계 결정사항"},
+      {"id": "2.9", "number": "2.9", "title": "설계규칙"},
+      {"id": "2.10", "number": "2.10", "title": "자원활용 계획"}
+    ]},
+    {"id": "3", "number": "3", "title": "소프트웨어 형상항목의 구조설계", "children": [
+      {"id": "3.1", "number": "3.1", "title": "소프트웨어 형상항목", "children": [
+        {"id": "3.1.1", "number": "3.1.1", "title": "CSCI 형상항목"},
+        {"id": "3.1.2", "number": "3.1.2", "title": "구성요소별 식별자 부여", "must_list": ["design_ids"]},
+        {"id": "3.1.3", "number": "3.1.3", "title": "소프트웨어 개발형태 및 재사용 식별"}
+      ]},
+      {"id": "3.2", "number": "3.2", "title": "소프트웨어 구성요소간 실행개념", "children": [
+        {"id": "3.2.1", "number": "3.2.1", "title": "실행 개념"},
+        {"id": "3.2.2", "number": "3.2.2", "title": "구성요소별 실행개념", "children": [
+          {"id": "3.2.2.k", "number": "3.2.2.{k}", "title": "{csc.id} {csc.name} CSC({csc.abbr})", "repeat": {"per": "csc"}, "children": [
+            {"id": "3.2.2.k.n", "number": "3.2.2.{k}.{n}", "title": "{csu.id} {csu.name} CSU", "repeat": {"per": "csu"}, "open": true}
+          ]}
+        ]}
+      ]},
+      {"id": "3.3", "number": "3.3", "title": "인터페이스간 연동개념", "children": [
+        {"id": "3.3.1", "number": "3.3.1", "title": "인터페이스 대상 식별과 다이어그램", "children": [
+          {"id": "3.3.1.1", "number": "3.3.1.1", "title": "외부 인터페이스", "children": [
+            {"id": "3.3.1.1.1", "number": "3.3.1.1.1", "title": "외부 인터페이스 구성도"},
+            {"id": "3.3.1.1.2", "number": "3.3.1.1.2", "title": "외부 인터페이스 목록", "script": "interface_list_ext"}
+          ]},
+          {"id": "3.3.1.2", "number": "3.3.1.2", "title": "내부 인터페이스", "children": [
+            {"id": "3.3.1.2.1", "number": "3.3.1.2.1", "title": "내부 인터페이스 구성도"},
+            {"id": "3.3.1.2.2", "number": "3.3.1.2.2", "title": "내부 인터페이스 목록", "script": "interface_list_int"}
+          ]},
+          {"id": "3.3.1.3", "number": "3.3.1.3", "title": "사용자 인터페이스", "children": [
+            {"id": "3.3.1.3.1", "number": "3.3.1.3.1", "title": "사용자 인터페이스 목록", "must_list": ["u_ids"]}
+          ]}
+        ]}
+      ]},
+      {"id": "3.4", "number": "3.4", "title": "데이터베이스 개략설계", "children": [
+        {"id": "3.4.1", "number": "3.4.1", "title": "데이터베이스 구조(ERD)"},
+        {"id": "3.4.2", "number": "3.4.2", "title": "테이블 목록"},
+        {"id": "3.4.3", "number": "3.4.3", "title": "코드 목록"}
+      ]}
+    ]},
+    {"id": "4", "number": "4", "title": "소프트웨어 형상항목 상세설계", "children": [
+      {"id": "4.1", "number": "4.1", "title": "소프트웨어 구성요소 설계", "children": [
+        {"id": "4.1.k", "number": "4.1.{k}", "title": "{csc.id} {csc.name} CSC({csc.abbr})", "repeat": {"per": "csc"}, "children": [
+          {"id": "4.1.k.n", "number": "4.1.{k}.{n}", "title": "{csu.id} {csu.name} CSU({csu.design_id})", "repeat": {"per": "csu"}, "children": [
+            {"id": "4.1.k.n.1", "number": "4.1.{k}.{n}.1", "title": "설계 제한사항", "elements": [
+              {"kind": "kv_table", "caption": "{csu.id} CSU 설계 제한사항", "head": ["구 분", "내 용"],
+               "keys": ["입력조건", "오류, 예외처리", "입력에 대한 응답 및 응답시간", "메모리 사용", "데이터 전송방법", "인터럽트 처리조건"]}
+            ]},
+            {"id": "4.1.k.n.2", "number": "4.1.{k}.{n}.2", "title": "함수설명", "open": true, "elements": [
+              {"kind": "fill_table", "role": "function_list", "caption": "{csu.id} CSU 변수·함수 목록", "columns": ["구분", "형식(반환 값)", "이   름", "기  능"]},
+              {"kind": "kv_table", "role": "function_detail", "repeat": {"per": "function", "select": "major"}, "min": 1,
+               "caption": "{func}() 함수 내역", "keys": ["기능", "모함수명", "소스파일명", "입 력", "출력", "처    리"]}
+            ]}
+          ]}
+        ]}
+      ]},
+      {"id": "4.2", "number": "4.2", "title": "인터페이스 연동 설계", "children": [
+        {"id": "4.2.1", "number": "4.2.1", "title": "외부 인터페이스 설계", "children": [
+          {"id": "4.2.1.k", "number": "4.2.1.{k}", "title": "{ieir.ieir}({ieir.name})", "repeat": {"per": "ieir_ext"}, "children": [
+            {"id": "4.2.1.k.1", "number": "4.2.1.{k}.1", "title": "{ieir.ie}(*)", "elements": [
+              {"kind": "meta_table", "caption": "{ieir.ie} 데이터요소", "meta_keys": ["인터페이스명(식별자)", "송   신   처", "수   신   처", "발  생  주  기", "데이터 길이"],
+               "columns": ["요소명", "타입", "크기", "단위", "보안", "범위", "요소내용"]}
+            ]},
+            {"id": "4.2.1.k.2", "number": "4.2.1.{k}.2", "title": "{ieir.iec}(*)", "elements": [
+              {"kind": "kv_table", "caption": "{ieir.iec} 통신방법", "keys": ["통신 구분명(식별자)", "연동체계", "연동 Type", "연동망", "통신매체 및 대역폭", "빈도 및 특성", "메시지 형식", "흐름제어", "데이터 전송률/전송간격", "어드레싱, 라우팅 규칙", "우선순위, 등급", "안전/보안 등 고려사항"]}
+            ]},
+            {"id": "4.2.1.k.3", "number": "4.2.1.{k}.3", "title": "{ieir.iep}(*)", "elements": [
+              {"kind": "kv_table", "caption": "{ieir.iep} 프로토콜", "keys": ["프로토콜명(식별자)", "연동체계", "계층", "패킷", "에러제어 및 복구", "동기화", "상태 및 기타 특성"]}
+            ]},
+            {"id": "4.2.1.k.4", "number": "4.2.1.{k}.4", "title": "물리적 호환성 등 기타 특성"}
+          ]}
+        ]},
+        {"id": "4.2.2", "number": "4.2.2", "title": "내부 인터페이스 설계", "children": [
+          {"id": "4.2.2.k", "number": "4.2.2.{k}", "title": "{ieir.ieir}({ieir.name})", "repeat": {"per": "ieir_int"}, "children": [
+            {"id": "4.2.2.k.1", "number": "4.2.2.{k}.1", "title": "{ieir.ii}(*)"},
+            {"id": "4.2.2.k.2", "number": "4.2.2.{k}.2", "title": "{ieir.iic}(*)"},
+            {"id": "4.2.2.k.3", "number": "4.2.2.{k}.3", "title": "{ieir.iip}(*)"},
+            {"id": "4.2.2.k.4", "number": "4.2.2.{k}.4", "title": "물리적 호환성 등 기타 특성"}
+          ]}
+        ]},
+        {"id": "4.2.3", "number": "4.2.3", "title": "사용자 인터페이스 설계", "children": [
+          {"id": "4.2.3.k", "number": "4.2.3.{k}", "title": "{ieir.ieir}({ieir.name})", "repeat": {"per": "ieir_user"}, "children": [
+            {"id": "4.2.3.k.n", "number": "4.2.3.{k}.{n}", "title": "{u.u}({u.name})", "repeat": {"per": "u"}}
+          ]}
+        ]}
+      ]},
+      {"id": "4.3", "number": "4.3", "title": "데이터베이스 설계", "children": [
+        {"id": "4.3.1", "number": "4.3.1", "title": "테이블 설계", "open": true},
+        {"id": "4.3.2", "number": "4.3.2", "title": "코드 설계", "open": true}
+      ]}
+    ]},
+    {"id": "5", "number": "5", "title": "요구사항 추적성", "must_list": ["design_ids", "requirement_ids", "test_ids"]},
+    {"id": "6", "number": "6", "title": "참고사항", "children": [
+      {"id": "6.1", "number": "6.1", "title": "용어/약어 설명"},
+      {"id": "6.2", "number": "6.2", "title": "기타 참고자료"}
+    ]}
+  ],
+  "appendices": [
+    {"id": "A", "title": "부록A HDL로 구현되는 FPGA 기본구조 도면"},
+    {"id": "B", "title": "부록B 분류체계 식별자 목록"},
+    {"id": "C", "title": "부록C 설계식별자 별 변수·함수설명 결과파일 추적목록", "must_list": ["design_ids"]}
+  ],
+  "removed": {"placeholders": ["D-AAA-XXX-001", "D-AAA-IEIR", "A11 CSU", "SetDirectResponseMsgFromCHToCH", "통신장비 위치자료", "… …"]}
+}

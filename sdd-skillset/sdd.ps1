@@ -1,0 +1,275 @@
+﻿<#
+  sdd.ps1 — SDD 자동 작성 하네스 실행기
+  보통은 같은 폴더의 sdd.cmd로 부른다:  .\sdd.cmd <명령> [옵션]
+  명령 목록: .\sdd.cmd help
+#>
+param(
+    [Parameter(Position = 0)][string]$Command = "help",
+    [string]$Work,
+    [string[]]$Source,
+    [string]$Name,
+    [string]$Abbr,
+    [string[]]$Unit,
+    [string]$From,
+    [switch]$Redo,
+    [switch]$DryRun,
+    [string]$Response,
+    [string]$Out,
+    [switch]$Force
+)
+
+$ErrorActionPreference = "Stop"
+$Version = "1.0"          # 스킬 세트 버전(README.md 변경 이력과 맞춘다). pack이 zip 이름에 쓴다
+$Root = $PSScriptRoot
+# sdd.cmd(-File)로 부르면 "a,b"가 문자열 하나로 들어오므로 쉼표로 나눈다
+$Source = @($Source | Where-Object { $_ } | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+$Unit = @($Unit | Where-Object { $_ } | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
+
+function Show-Help {
+    Write-Host @"
+SDD 자동 작성 하네스 v$Version — 명령 목록 (자세한 설명: GETTING_STARTED.md)
+
+  처음 한 번
+    .\sdd.cmd doctor                       설치 상태 점검(실행 파일, 한글, LLM 서버)
+    .\sdd.cmd selftest                     LLM 없이 전체 흐름을 시험(5분 이내)
+
+  새 문서 시작
+    .\sdd.cmd new    -Work <작업 폴더> -Source <소스 폴더> [-Name <시스템명>] [-Abbr <약어>]
+                                           작업 폴더 만들기 + 코드 색인 + 사실 추출 + 설계 지도 초안
+    (사람) project.yaml의 llm: 설정, 40_design\design_map.yaml 다듬기
+
+  작성
+    .\sdd.cmd ping   -Work <작업 폴더>     LLM 서버 연결 확인
+    .\sdd.cmd plan   -Work <작업 폴더>     작성 단위 목록 보기
+    .\sdd.cmd write  -Work <작업 폴더> [-Unit 4.1.1.1] [-From 4.1] [-Redo] [-DryRun]
+                                           LLM으로 원고 작성(골격 채우기 → 검증 → 재작성 반복)
+    .\sdd.cmd status -Work <작업 폴더>     단위별 진행 상태
+
+  검증·조립
+    .\sdd.cmd verify -Work <작업 폴더>     전체 검증 → 70_verify\report.md
+    .\sdd.cmd build  -Work <작업 폴더> [-Out <파일.docx>]
+                                           80_output\SDD.docx 조립(한글에서 열어 .hwp로 저장)
+    .\sdd.cmd all    -Work <작업 폴더>     write → verify → build 한 번에
+
+  수동 모드(서버 API 없이 채팅 화면만 쓸 때)
+    .\sdd.cmd prompt -Work <작업 폴더> -Unit <단위>    45_units\<단위>\prompt.txt 만들기
+    .\sdd.cmd accept -Work <작업 폴더> -Unit <단위>    45_units\<단위>\response.md 검사·반영
+
+  그 밖
+    .\sdd.cmd index | facts | design-draft -Work <작업 폴더> [-Force]   단계별 실행
+    .\sdd.cmd build-tools                  소스에서 bin\*.exe 다시 만들기(.NET 9 SDK 필요)
+    .\sdd.cmd pack [-Out <파일.zip>]       전달용 zip과 SHA-256 만들기(기본 dist\sdd-skillset-v$Version.zip)
+"@
+}
+
+function Get-Tool([string]$tool) {
+    $exe = Join-Path $Root "bin\$tool.exe"
+    if (Test-Path $exe) { return , @($exe) }
+    $dll = Get-ChildItem (Join-Path $Root "tools\$tool\bin\Release") -Recurse -Filter "$tool.dll" -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($null -ne $dll) { return , @("dotnet", $dll.FullName) }
+    throw "$tool 실행 파일이 없습니다. bin 폴더가 빠졌다면 다시 받거나, .NET 9 SDK가 있으면 .\sdd.cmd build-tools 로 만드세요."
+}
+
+function Invoke-Tool([string]$tool, [string[]]$arguments) {
+    $t = Get-Tool $tool
+    if ($t.Count -eq 1) { & $t[0] @arguments | Out-Host } else { & $t[0] $t[1] @arguments | Out-Host }
+    return $LASTEXITCODE
+}
+
+function Need-Work {
+    if (-not $Work) { throw "-Work <작업 폴더> 를 지정하세요." }
+    $script:Work = [System.IO.Path]::GetFullPath($Work)
+}
+
+function Run-Args([string]$sub) {
+    $a = @($sub, "--work", $Work)
+    foreach ($u in $Unit) { if ($u) { $a += @("--unit", $u) } }
+    return , $a
+}
+
+function Step([string]$title) { Write-Host ""; Write-Host "== $title" -ForegroundColor Cyan }
+
+$code = 0
+switch ($Command.ToLower()) {
+    "help" { Show-Help }
+
+    "doctor" {
+        Step "실행 파일"
+        foreach ($t in "sddrun", "sddcheck", "sddgen") {
+            try { $p = Get-Tool $t; Write-Host ("  [OK]  {0,-9} {1}" -f $t, ($p -join " ")) }
+            catch { Write-Host ("  [없음] {0,-9} {1}" -f $t, $_.Exception.Message) -ForegroundColor Yellow; $code = 1 }
+        }
+        Step "스킬 문서"
+        foreach ($f in "AGENTS.md", "skills\sdd-section-writer\prompts\system.md", "templates\dapa-sdd\template_spec.json") {
+            if (Test-Path (Join-Path $Root $f)) { Write-Host "  [OK]  $f" } else { Write-Host "  [없음] $f" -ForegroundColor Yellow; $code = 1 }
+        }
+        Step "한글(한컴오피스) — DOCX를 열어 HWP로 저장할 때 필요"
+        $hnc = @("HKLM:\SOFTWARE\HNC", "HKLM:\SOFTWARE\WOW6432Node\HNC") | Where-Object { Test-Path $_ }
+        if ($hnc) { Write-Host "  [OK]  한컴오피스 설치 흔적 있음" } else { Write-Host "  [확인 필요] 한컴오피스를 찾지 못함(다른 PC에서 변환해도 됨)" -ForegroundColor Yellow }
+        if ($Work) {
+            Need-Work
+            Step "LLM 서버(project.yaml의 llm:)"
+            $c = Invoke-Tool "sddrun" @("ping", "--work", $Work)
+            if ($c -ne 0) { $code = 1 }
+        } else { Write-Host ""; Write-Host "  LLM 서버까지 확인하려면: .\sdd.cmd doctor -Work <작업 폴더>" }
+    }
+
+    "selftest" {
+        $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("sdd-selftest-" + [Guid]::NewGuid().ToString("N").Substring(0, 8))
+        $tests = Join-Path $Root "tools\sddcheck\tests"
+        Step "1/6 검증기 시험 사례"
+        $c = Invoke-Tool "sddcheck" @("test", $tests)
+        if ($c -ne 0) { throw "검증기 시험 실패" }
+        Step "2/6 시험용 작업 폴더 복사 → $tmp"
+        New-Item -ItemType Directory -Force $tmp | Out-Null
+        Copy-Item -Recurse (Join-Path $tests "mini-work") (Join-Path $tmp "mini-work")
+        Copy-Item -Recurse (Join-Path $tests "mini-src") (Join-Path $tmp "mini-src")
+        $w = Join-Path $tmp "mini-work"
+        $old = $env:SDD_LLM_ENDPOINT
+        try {
+            $env:SDD_LLM_ENDPOINT = "mock-flaky"     # 모의 LLM: 단위마다 첫 응답을 일부러 틀리게 해 재작성까지 시험
+            Step "3/6 원고 작성(모의 LLM)"
+            $c = Invoke-Tool "sddrun" @("write", "--work", $w, "--skills", $Root)
+            if ($c -ne 0) { throw "원고 작성 실패" }
+        } finally { $env:SDD_LLM_ENDPOINT = $old }
+        Step "4/6 그림"
+        $c = Invoke-Tool "sddgen" @("figs", "--work", $w)
+        Step "5/6 전체 검증"
+        $c = Invoke-Tool "sddcheck" @("verify", "--work", $w, "--quiet")
+        if ($c -ne 0) { throw "전체 검증 오류: $w\70_verify\report.md" }
+        Step "6/6 DOCX 조립·형식 검사"
+        $c = Invoke-Tool "sddgen" @("build", "--work", $w)
+        $c = Invoke-Tool "sddgen" @("validate", (Join-Path $w "80_output\SDD.docx"))
+        if ($c -ne 0) { throw "DOCX 검사 실패" }
+        Write-Host ""
+        Write-Host "자체 시험 통과. 결과물: $w\80_output\SDD.docx (모의 LLM이라 내용은 '추후결정'으로 채워져 있음)" -ForegroundColor Green
+    }
+
+    "new" {
+        Need-Work
+        if (-not $Source) { throw "-Source <소스 폴더> 를 지정하세요(여러 개면 쉼표로)." }
+        $a = @("init", "--work", $Work)
+        foreach ($s in $Source) { $a += @("--source", [System.IO.Path]::GetFullPath($s)) }
+        if ($Name) { $a += @("--name", $Name) }
+        if ($Abbr) { $a += @("--abbr", $Abbr) }
+        Step "1/4 작업 폴더"
+        $code = Invoke-Tool "sddrun" $a; if ($code -ne 0) { break }
+        Step "2/4 코드 색인"
+        $code = Invoke-Tool "sddrun" @("index", "--work", $Work); if ($code -ne 0) { break }
+        Step "3/4 사실 추출(숫자 매크로)"
+        $code = Invoke-Tool "sddrun" @("facts", "--work", $Work); if ($code -ne 0) { break }
+        Step "4/4 설계 지도 초안"
+        $code = Invoke-Tool "sddrun" @("design-draft", "--work", $Work); if ($code -ne 0) { break }
+        Write-Host ""
+        Write-Host "다음 할 일(GETTING_STARTED.md 5장 2~3단계):" -ForegroundColor Green
+        Write-Host "  1) $Work\project.yaml 의 llm: endpoint, model 을 채운다"
+        Write-Host "  2) $Work\40_design\design_map.yaml 의 CSC·CSU 이름과 인터페이스를 다듬는다"
+        Write-Host "  3) .\sdd.cmd ping -Work `"$Work`"  →  .\sdd.cmd all -Work `"$Work`""
+    }
+
+    { $_ -in "index", "facts", "plan", "ping", "status" } {
+        Need-Work
+        $code = Invoke-Tool "sddrun" @($Command.ToLower(), "--work", $Work)
+    }
+
+    "design-draft" {
+        Need-Work
+        $a = @("design-draft", "--work", $Work); if ($Force) { $a += "--force" }
+        $code = Invoke-Tool "sddrun" $a
+    }
+
+    "prompt" {
+        Need-Work
+        $code = Invoke-Tool "sddrun" (Run-Args "prompt")
+    }
+
+    "write" {
+        Need-Work
+        $a = Run-Args "write"
+        if ($From) { $a += @("--from", $From) }
+        if ($Redo) { $a += "--redo" }
+        if ($DryRun) { $a += "--dry-run" }
+        $code = Invoke-Tool "sddrun" $a
+    }
+
+    "accept" {
+        Need-Work
+        if (-not $Unit) { throw "-Unit <단위> 를 지정하세요." }
+        $a = Run-Args "accept"
+        if ($Response) { $a += @("--response", [System.IO.Path]::GetFullPath($Response)) }
+        $code = Invoke-Tool "sddrun" $a
+    }
+
+    "verify" {
+        Need-Work
+        $null = Invoke-Tool "sddgen" @("figs", "--work", $Work)
+        $code = Invoke-Tool "sddcheck" @("verify", "--work", $Work, "--quiet")
+        Write-Host "보고서: $Work\70_verify\report.md"
+    }
+
+    "build" {
+        Need-Work
+        $a = @("build", "--work", $Work)
+        $docx = Join-Path $Work "80_output\SDD.docx"
+        if ($Out) { $docx = [System.IO.Path]::GetFullPath($Out); $a += @("--out", $docx) }
+        $code = Invoke-Tool "sddgen" $a
+        $null = Invoke-Tool "sddgen" @("validate", $docx)
+    }
+
+    "all" {
+        Need-Work
+        Step "1/3 원고 작성"
+        $a = Run-Args "write"; if ($Redo) { $a += "--redo" }
+        $w1 = Invoke-Tool "sddrun" $a
+        Step "2/3 전체 검증"
+        $null = Invoke-Tool "sddgen" @("figs", "--work", $Work)
+        $v = Invoke-Tool "sddcheck" @("verify", "--work", $Work, "--quiet")
+        Step "3/3 조립"
+        $b = Invoke-Tool "sddgen" @("build", "--work", $Work)
+        Write-Host ""
+        if ($w1 -ne 0 -or $v -ne 0) {
+            Write-Host "실패한 단위나 검증 오류가 남았습니다. $Work\70_verify\report.md 를 보고 고친 뒤 다시 실행하세요." -ForegroundColor Yellow
+            $code = 1
+        } else { Write-Host "완료: $Work\80_output\SDD.docx" -ForegroundColor Green }
+    }
+
+    "build-tools" {
+        $dest = Join-Path $Root "bin"
+        New-Item -ItemType Directory -Force $dest | Out-Null
+        foreach ($t in "sddcheck", "sddrun", "sddgen") {
+            Step "빌드 $t"
+            & dotnet publish (Join-Path $Root "tools\$t\$t.csproj") -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o $dest -nologo | Out-Host
+            if ($LASTEXITCODE -ne 0) { throw "$t 빌드 실패(.NET 9 SDK와 NuGet 접근이 필요)" }
+        }
+        Get-ChildItem $dest -Filter "*.json" | Remove-Item -Force
+        Write-Host "완료: $dest" -ForegroundColor Green
+    }
+
+    "pack" {
+        # 전달용 zip = 저장소에 들어가는 파일 + bin\*.exe. 빌드 중간 산출물과 실행할 때마다 생기는 결과는 뺀다.
+        foreach ($t in "sddcheck", "sddrun", "sddgen") {
+            if (-not (Test-Path (Join-Path $Root "bin\$t.exe"))) { throw "bin\$t.exe 가 없습니다. 먼저 .\sdd.cmd build-tools 를 실행하세요." }
+        }
+        $zip = if ($Out) { [System.IO.Path]::GetFullPath($Out) } else { Join-Path $Root "dist\sdd-skillset-v$Version.zip" }
+        $skip = '^(dist/|\.vs/|tools/[^/]+/(bin|obj)/|tools/sddcheck/tests/cases/[^/]+/out/|examples/[^/]+/(45_units/|70_verify/report\.|80_output/SDD\.docx$))'
+        Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+        New-Item -ItemType Directory -Force (Split-Path $zip) | Out-Null
+        if (Test-Path $zip) { Remove-Item $zip -Force }
+        $files = @(Get-ChildItem $Root -Recurse -File -Force | Where-Object { $_.FullName.Substring($Root.Length + 1).Replace('\', '/') -notmatch $skip })
+        $z = [System.IO.Compression.ZipFile]::Open($zip, 'Create')
+        try {
+            foreach ($f in $files) {
+                $entry = 'sdd-skillset/' + $f.FullName.Substring($Root.Length + 1).Replace('\', '/')
+                [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z, $f.FullName, $entry, [System.IO.Compression.CompressionLevel]::Optimal)
+            }
+        } finally { $z.Dispose() }
+        $h = (Get-FileHash $zip -Algorithm SHA256).Hash
+        "$h  $(Split-Path $zip -Leaf)" | Out-File "$zip.sha256.txt" -Encoding ascii
+        Write-Host ("완료: {0} (파일 {1}개, {2:N1} MB)" -f $zip, $files.Count, ((Get-Item $zip).Length / 1MB)) -ForegroundColor Green
+        Write-Host "SHA-256: $h  →  $zip.sha256.txt"
+    }
+
+    default { Write-Host "알 수 없는 명령: $Command" -ForegroundColor Yellow; Show-Help; $code = 2 }
+}
+exit $code

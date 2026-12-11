@@ -1,0 +1,35 @@
+# 확정 결함(기준선 v1.0.0). 원고의 '알려진 제한사항(기준선 …)'은 여기 등록된 CSU(csu)나 절(sections)에만 쓸 수 있다(V-FACT-06).
+# KD-01~05: CSU_MAP.md "분석 단계에서 확인된 결함" 네 건(U12/U14는 둘로 나눔)
+- {id: KD-01, csu: C41, title: "GO/SO-CFAR 도플러 창 변경 시 so_scratch 미재할당", document: true, sections: ["4.2.3.1.4"]}
+- {id: KD-02, csu: C62, title: "시나리오 7 다중경로 스위치 누수", document: true}
+- {id: KD-03, csu: C15, title: "재구성 시 대기 중인 환경 변경 덮어씀", document: true}
+- {id: KD-04, csu: U12, title: "오른쪽 분할바 고정", document: true, sections: ["4.2.3.3.1"]}
+- {id: KD-05, csu: U14, title: "보고 표 정렬 미동작", document: true, sections: ["4.2.3.3.1"]}
+# KD-06~: SDD 작성 중 소스 검토로 확인해 원고에 기재한 제한사항(작성자 확인, 근거 행은 원고 본문에 있음)
+- {id: KD-06, csu: C11, title: "FAULTED 상태에서 start·step 무검사, 생성 실패 사유 미반환, 로그 콜백 문맥", document: true, sections: ["2.2"]}
+- {id: KD-07, csu: C12, title: "재구성 할당 실패 시 부분 할당 잔류, 검증 한계와 FFT 계획 한계 불일치", document: true}
+- {id: KD-08, csu: C13, title: "CPI 단계 오류·NaN 미검출, 부하율 1배속 기준", document: true}
+- {id: KD-09, csu: C14, title: "단일 소비자 전제, 전체 재구성 시 점유 프레임 무효화", document: true, sections: ["4.2.2.3.3"]}
+- {id: KD-10, csu: C21, title: "파형 재생성 실패 후 FAULTED 엔진의 해제 파형 참조", document: true}
+- {id: KD-11, csu: C22, title: "펄스 간 Swerling 모형의 amp_scale 잔류", document: true}
+- {id: KD-12, csu: C23, title: "AR(1) 클러터 상태 0 출발", document: true}
+- {id: KD-13, csu: C24, title: "deterministic=0 비반복성 미구현, 재구성 시 표적 상태 리셋", document: true}
+- {id: KD-14, csu: C31, title: "입력 버퍼·FFT 계획 NULL 무검사", document: true}
+- {id: KD-15, csu: C61, title: "NaN 통과, 검증 한계와 FFT 한계 불일치", document: true, sections: ["2.4.2"]}
+- {id: KD-16, csu: C63, title: "시나리오 파일: 표적 목록 비패치, 형식·ABI 미검사 등", document: true, sections: ["4.2.1.2.3"]}
+- {id: KD-17, csu: C72, title: "pwr_erfc_inv() p∈(1,2) 부호 오류, 헤더 주석·구현 불일치", document: true}
+- {id: KD-18, csu: C73, title: "Win32 원자 적재의 장벽 의존, POSIX 시한 대기의 벽시계 의존", document: true}
+- {id: KD-19, csu: C74, title: "이름 충돌 검사 스크립트 종료 코드 설명 불일치, 빌드 미연결", document: true}
+- {id: KD-20, csu: U11, title: "자체시험 안내문 불일치, 창 닫힘 시 캡처 처리, 헤드리스 ABI 검사 생략 등", document: true}
+- {id: KD-21, csu: U13, title: "C41 결함의 UI 발현 경로, hot setter 반환값 무시, RTI 색범위 수동 조정 불가", document: true}
+- {id: KD-22, csu: U15, title: "RTI 확대·이동 매 프레임 초기화, R-D 맵 거리축 상한 불일치", document: true, sections: ["4.2.3.2.4"]}
+- {id: KD-23, csu: U21, title: "색인표 캐시 키 누락", document: true}
+- {id: KD-24, csu: U22, title: "수식키 안내 불일치, 축 보기 범위 덮어씀·한계 없음, 로그 축 영상 왜곡", document: true}
+- {id: KD-25, csu: U23, title: "용량 상한 시 보존 자료 손실, 선형 탐색, 경로 순서 변경", document: true}
+- {id: KD-26, csu: U31, title: "분할바 이동 조건(total_px>1), 표 정렬 미재배열", document: true}
+- {id: KD-27, csu: U32, title: "최근접 확대의 반 셀 밀림, 혼합 1 LSB 어두워짐", document: true}
+- {id: KD-28, csu: U33, title: "커닝 미적용, 글리프 수 수동 정의", document: true}
+- {id: KD-29, csu: U41, title: "'/'·숫자 키패드 미변환, 120 미만 휠 delta 버림", document: true, sections: ["4.2.3.1.8"]}
+- {id: KD-30, csu: U42, title: "기타 마우스 버튼을 왼쪽으로 처리, tv_usec 계산 0", document: true}
+- {id: KD-31, csu: U14, title: "지연 자체시험 전 첫 프레임에 FAIL 표시", document: true, sections: ["4.2.3.3.2"]}
+- {id: KD-32, csu: U12, title: "PWRU 로그 링버퍼 무잠금(작업자 스레드 로그 콜백과 경쟁), 창 닫힘 시 캡처 미완료", document: true, sections: ["2.5", "4.2.2.5.3"]}

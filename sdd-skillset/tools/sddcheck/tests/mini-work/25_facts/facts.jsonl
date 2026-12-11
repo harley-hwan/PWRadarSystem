@@ -1,0 +1,8 @@
+{"key": "limit.max_cells", "value": 1024, "unit": "개", "type": "number", "src": {"path": "src/radar.h", "line": 4}, "origin": "extract", "verified": true}
+{"key": "cfg.window.length", "value": 64, "unit": "개", "type": "number", "src": {"path": "src/radar.c", "line": 14}, "origin": "extract", "verified": true}
+{"key": "cfg.cfar.ref_cells", "value": 16, "unit": "개", "type": "number", "src": {"path": "src/radar.c", "line": 29}, "origin": "extract", "verified": true}
+{"key": "cfg.default.prf_hz", "value": 3000, "unit": "Hz", "type": "number", "src": {"path": "src/radar.c", "line": 1}, "origin": "human", "verified": true}
+{"key": "cfg.default.pulse_s", "value": 2e-05, "raw": "2e-05", "unit": "s", "type": "number", "src": {"path": "src/radar.c", "line": 1}, "origin": "human", "verified": true}
+{"key": "cfg.window.coef_a", "value": 0.54, "type": "number", "src": {"path": "src/radar.c", "line": 9}, "origin": "llm", "verified": true}
+{"key": "cfg.guess.unverified", "value": 5, "unit": "개", "type": "number", "src": {"path": "src/radar.c", "line": 30}, "origin": "llm", "verified": false}
+{"key": "build.flags", "value": "/W4 /fp:precise", "type": "string", "src": {"path": "src/radar.c", "line": 1}, "origin": "human", "verified": true}

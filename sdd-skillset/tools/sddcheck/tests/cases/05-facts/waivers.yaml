@@ -1,0 +1,10 @@
+# 경고 수용 기록(G3). 오류는 수용할 수 없다.
+- check: V-FACT-04
+  file: unit.md
+  match: "10 ms"
+  reason: 설계 목표값이며 시험 근거는 시험기술서에 있음
+  by: 검토자
+- check: V-FACT-02
+  match: "4 kHz"
+  reason: 오류를 수용하려는 잘못된 기록(무시되어야 함)
+  by: 검토자

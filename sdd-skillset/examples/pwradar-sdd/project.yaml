@@ -1,0 +1,34 @@
+# PWRadarSystem SDD 작업 폴더(예제·정답본). 이 저장소의 소스(PWRadarCore, PWRadarUI)로 작성한 SDD 원고와 입력 자료.
+# 경로는 이 파일 기준 상대 경로: ../../.. = PWRadarSystem 저장소 루트, ../.. = 스킬 세트 폴더.
+# 다시 조립: sdd.cmd build -Work examples\pwradar-sdd   (검증: sdd.cmd verify -Work examples\pwradar-sdd)
+skillset_dir: "../.."
+project:
+  system_name: PWRadarSystem
+  abbr: PWR
+  version: 1.0.0
+  baseline: v1.0.0
+inputs:
+  source_roots: ["../../.."]
+  exclude: ["sdd-skillset/**", "docs/**"]
+  docs: ["README.md"]
+llm:
+  endpoint: mock                # 이 예제 원고는 사람이 쓴 정답본이다. 다시 쓰게 하려면 실제 서버 주소로 바꾼다
+  model: ""
+  max_context_tokens: 32768
+  max_output_tokens: 6144
+document:
+  doc_no: "PWRS-SDD-001"
+  title: 소프트웨어설계기술서
+  subtitle: "(Software Design Description)"
+  system_desc: "해상·공중 감시용 PW(Pulsed Waveform) 레이다 탐지 시스템"
+  version: "1.0"
+  date: "2026. 12. 11."
+  org: PWRadarSystem 개발팀
+  basis_note: "본 문서는 PWRadarSystem 기준선 v1.0.0(ABI 7) 소스코드를 근거로 작성됨"
+  revision_note: "PWRadarSystem 소스코드 기준선 v1.0.0, ABI 7 기준 설계 내용 문서화"
+  cover_image: 50_manuscript/img/cover.png
+verify:
+  terms: {레이더: 레이다, 쓰레드: 스레드}
+  # 소스에는 없지만 원고가 "쓰지 않는다·권고한다"로 인용한 플랫폼 API 이름(검토자 확인)
+  allow_identifiers: [XInitThreads, XSetErrorHandler, XSetIOErrorHandler, CreateThread, SetProcessDpiAwareness, VK_OEM_2, XK_slash]
+  placeholders: []

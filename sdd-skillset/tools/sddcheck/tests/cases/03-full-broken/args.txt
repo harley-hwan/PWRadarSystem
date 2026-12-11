@@ -1,0 +1,9 @@
+# 깨끗한 원고에 구조·식별자·결함·그림 오류를 넣은 전체 검증
+verify
+--work
+{tests}/mini-work
+--manuscript
+{case}/manuscript
+--out
+{case}/out
+--quiet

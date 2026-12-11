@@ -1,0 +1,67 @@
+system:
+  name: MiniRadar
+  abbr: MRD
+  version: 1.0.0
+  baseline: v1.0
+
+csci:
+  - id: MRC
+    name: MiniRadar 처리 엔진
+    artifact: minirad.lib
+    csc:
+      - id: C1
+        abbr: SIG
+        name: 신호 처리
+        files: [src/radar.c]
+        csu:
+          - id: C11
+            name: 펄스 압축
+            kind: SFR
+            design_id: D-MRD-SFR-001
+            files: [src/radar.c]
+            functions: [mr_compress, mr_window_fill]
+            requirements: [R-MRD-SFR-001]
+            tests: [T-MRD-ST-01]
+            known_defects: []
+          - id: C12
+            name: 표적 검출
+            kind: SFR
+            design_id: D-MRD-SFR-002
+            files: [src/radar.c]
+            functions:
+              - mr_detect
+              - mr_cfar_alpha
+            requirements: [R-MRD-SFR-001]
+            tests: [T-MRD-ST-01]
+            known_defects: [KD-01]
+
+interfaces:
+  external:
+    - ieir: D-MRD-IEIR-001
+      name: 공개 API
+      ie: IE-0001
+      iec: IEC-0001
+      iep: IEP-0001
+      parties: {a: "호스트 응용", b: "MRC CSCI(C11, C12)"}
+  internal:
+    - ieir: D-MRD-IEIR-002
+      name: 결과 버퍼
+      ii: II-0002
+      iic: IIC-0002
+      iip: IIP-0002
+  user:
+    - ieir: D-MRD-IEIR-003
+      name: 운용 화면
+      items:
+        - {u: U-0001, name: 시작 버튼, csu: C11}
+
+requirements:
+  provisional: true
+  items:
+    - {id: R-MRD-SFR-001, name: 표적 탐지, summary: "일정 오경보확률 탐지", kind: SFR}
+
+tests:
+  - {id: T-MRD-ST-01, name: "자체시험 T1: 검출", evidence: test.selftest.summary, csus: [C11, C12]}
+
+order:
+  csc: [C1]
