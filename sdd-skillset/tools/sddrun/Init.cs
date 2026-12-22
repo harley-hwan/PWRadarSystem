@@ -69,6 +69,7 @@ public static class Init
           functions_per_call: 6         # CSU 하나의 함수 내역을 몇 개씩 나누어 쓸지(출력이 잘리면 줄인다)
           max_major_functions: 20       # CSU당 함수 내역을 쓸 최대 함수 수
           long_function_lines: 40       # 이 줄 수 이상이면 주요 함수로 본다
+          parallel: 1                   # 동시에 LLM에 보낼 작성 단위 수. vLLM·SGLang이면 4~8, Ollama는 OLLAMA_NUM_PARALLEL과 같게
         document:                       # 표지·머리말(sddgen)
           doc_no: "{ABBR}-SDD-001"
           title: 소프트웨어설계기술서
@@ -80,6 +81,7 @@ public static class Init
           basis_note: ""                # 경고 쪽에 덧붙일 한 줄
           revision_note: ""             # 변경 이력 표 "신규 작성" 아래 괄호 문구(비우면 "소스코드 기준선 … 기준")
           cover_image: ""               # 표지 그림(작업 폴더 기준 경로). 비우면 그림 없음
+          template_hwp: ""              # HWPX 서식을 가져올 HWP 템플릿(작업 폴더 기준). 비우면 스킬 세트 templates/dapa-sdd/*.hwp
         verify:
           terms: {레이더: 레이다, 쓰레드: 스레드}   # 틀린 표기: 바른 표기
           allow_identifiers: []         # 소스에 없지만 원고에 써도 되는 외부 API 이름

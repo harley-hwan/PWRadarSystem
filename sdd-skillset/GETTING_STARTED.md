@@ -39,7 +39,7 @@ SDD(소프트웨어설계기술서)는 장·절 구조와 표 형식이 엄격�
 | 작업 PC | Windows 10/11 64비트, 디스크 여유 2 GB | .NET 설치 필요 없음(실행 파일에 포함) |
 | LLM 서버 | OpenAI 호환 API를 내는 로컬 서버: Ollama, vLLM, llama.cpp server, LM Studio 중 하나 | 작업 PC와 같은 PC여도 되고, 내부망의 GPU 서버여도 된다 |
 | 모델 | 한국어 기술 문서를 잘 쓰는 지시(instruct) 모델, 컨텍스트 32k 토큰 이상 | 4.1절 참고. 사용 전에 라이선스를 확인한다 |
-| 한글(한컴오피스) | DOCX를 열어 HWP로 저장 | 다른 PC에서 해도 된다 |
+| 한글(한컴오피스) | SDD.hwpx를 열어 SDD.hwp로 저장(`sdd.cmd hwp`가 자동으로 함) | 없으면 다른 PC에서 해도 된다. HWPX 조립 자체에는 필요 없다 |
 | 입력 | 소스 코드 폴더, (있으면) README 등 개발 문서 | 소스 폴더는 읽기만 하고 아무것도 쓰지 않는다 |
 
 ---
@@ -91,6 +91,7 @@ LLM 없이 "모의 LLM"으로 작은 예제 문서를 처음부터 끝까지 만
 - **컨텍스트 32k 토큰 이상.** 작성 단위 하나에 소스 발췌·사실·예시가 함께 들어가서 8k 정도로는 모자란다.
 - 양자화(4비트 등)를 강하게 할수록 수치·식별자 오기가 늘어난다.
 - 후보가 여럿이면 `skills\sdd-section-writer\references\local-llm-operation.md` 7절처럼 같은 단위 몇 개를 각 모델로 써 보고 비교한다.
+- 컨텍스트가 아주 큰 모델(128k~262k)도 호출 하나는 64k로 묶고, 남는 여유는 동시 작성(`writer.parallel`)에 쓴다. Qwen3.8-Flash-Next 권장 설정은 `local-llm-operation.md` 8절에 그대로 옮겨 쓸 수 있게 적혀 있다.
 
 ### 4.2 서버 켜기 (예: Ollama)
 
@@ -229,6 +230,7 @@ sdd.cmd write -Work D:\sdd-work\radar
 
 - 단위마다 "1회차 요청 … 통과" 또는 "오류 N → 2회차 …"가 나온다. 3회 다시 써도 안 되면 그 단위는 "실패"로 남고 다음 단위로 넘어간다.
 - 걸리는 시간 ≈ 단위 수 × (모델이 단위 하나를 쓰는 시간, 보통 20초~3분). 150단위면 1~6시간.
+- **동시 작성**: vLLM·SGLang처럼 요청 여러 개를 함께 처리하는 서버면 `sdd.cmd write -Work … -Parallel 6`(또는 `project.yaml`의 `writer: parallel: 6`)으로 단위 여러 개를 겹쳐 보낸다. 걸리는 시간이 대략 동시 수만큼 줄고, 원고는 차례로 쓸 때와 같다. 서버 쪽 동시 처리 수 설정은 `local-llm-operation.md` 2.1·2.3절.
 - 중간에 **Ctrl+C**로 멈춰도 된다. 다시 실행하면 끝난 단위는 건너뛴다.
 - 진행 상황: `sdd.cmd status -Work D:\sdd-work\radar`
 
@@ -263,13 +265,20 @@ sdd.cmd verify -Work D:\sdd-work\radar
 sdd.cmd build -Work D:\sdd-work\radar
 ```
 
-`80_output\SDD.docx`가 생긴다. 마지막 줄의 "형식 오류 0"과 "남은 마크업"이 없는지 본다.
+`80_output\SDD.hwpx`(한글 문서, 템플릿 서식)와 `80_output\SDD.docx`(검토용)가 생긴다. 마지막 줄의 "구조 오류 0"·"형식 오류 0"과 "남은 마크업"을 본다(남은 마크업이 원고 내용, 예를 들어 비트 연산 `1<<0`이면 그대로 둔다).
 
-**한글에서:**
-1. `SDD.docx`를 한글로 연다.
-2. 목차(차례)·표 목차·그림 목차의 쪽 번호가 비어 있거나 맞지 않으면 한글의 차례 기능으로 새로 만든다. (DOCX의 목차가 한글에서 어떻게 보이는지는 한글 버전에 따라 다르므로 첫 사용 때 확인한다.)
-3. 표 너비·쪽 나눔을 훑어본다.
-4. **파일 → 다른 이름으로 저장 → 한글 문서(*.hwp)**.
+- HWPX는 템플릿 `.hwp`의 글꼴·글자 모양·문단 모양·스타일·용지 설정을 그대로 쓴다. 템플릿을 HWPX로 바꿔 둘 필요가 없다. 다른 템플릿을 쓰려면 `-Template <파일.hwp>` 또는 `project.yaml`의 `document: template_hwp:`.
+- 한쪽만 필요하면 `-Format hwpx` 또는 `-Format docx`.
+
+**한글 파일(.hwp)로 저장 — 한글이 설치된 PC에서:**
+
+```
+sdd.cmd hwp -Work D:\sdd-work\radar -Pdf
+```
+
+한글이 SDD.hwpx를 열어 차례·표 목차·그림 목차의 쪽 번호를 채우고 `SDD.hwp`와 `SDD.pdf`로 저장한다. 한글이 "접근 허용" 창을 띄우면 [모두 허용]을 누른다. 그다음 표 너비·쪽 나눔을 훑어본다.
+
+한글이 없는 PC라면 `80_output\SDD.hwpx`를 한글이 있는 PC로 옮겨 같은 명령을 쓰거나, 한글에서 열어 **파일 → 다른 이름으로 저장 → 한글 문서(*.hwp)** 한다(이때 차례 쪽 번호는 직접 확인한다).
 
 한 번에 하려면 `sdd.cmd all -Work …` (작성 → 검증 → 조립).
 
@@ -321,7 +330,8 @@ sdd.cmd prompt -Work D:\sdd-work\radar -Unit 4.1.1.1
 | `50_manuscript\issues.jsonl` | 검토할 이슈 | 예(status 변경) |
 | `60_figures\png\` | 그림. `{fig=id}` 그림은 사람이 `id.png`로 넣는다 | 예 |
 | `70_verify\report.md`, `waivers.yaml` | 검증 보고서, 경고 수용 기록 | waivers만 |
-| `80_output\SDD.docx` | 결과 문서 | 한글에서 |
+| `80_output\SDD.hwpx`, `SDD.toc.json` | 결과 문서(한글), 차례 쪽 번호 자리 | `sdd.cmd hwp`가 `SDD.hwp`·`SDD.pdf`로 저장 |
+| `80_output\SDD.docx` | 결과 문서(검토용) | 아니오 |
 
 ---
 
@@ -335,13 +345,16 @@ sdd.cmd prompt -Work D:\sdd-work\radar -Unit 4.1.1.1
 | "골격 N번째 줄이 없거나 바뀜"이 반복 | 모델이 표 항목을 지우거나 합침. 더 큰 모델로 바꾸거나, `common-mistakes.md`에 그 실수를 더한다 |
 | 같은 단위가 계속 실패 | `45_units\<단위>\attempt*.response.txt`로 모델이 무엇을 썼는지 본다. 최후에는 원고를 사람이 고친다 |
 | 한자·영어 문장이 섞임 | 모델의 한국어 능력 문제. 다른 모델로 비교. `V-STY-09`가 한자·가나를 잡는다 |
-| 너무 느림 | 모델 크기·양자화, GPU 메모리 확인. 서버가 병렬 처리를 지원해도 이 도구는 단위를 차례로 보낸다 |
+| 너무 느림 | 모델 크기·양자화, GPU 메모리 확인. 서버가 동시 처리를 지원하면 `-Parallel N`(`writer.parallel`)으로 단위를 겹쳐 보낸다 |
 | 프롬프트가 잘린 것 같음(엉뚱한 답) | 서버 컨텍스트가 작다(Ollama `num_ctx`). `sdd.cmd ping`의 서버 집계 토큰 수를 본다 |
 | `sdd.cmd`가 실행 안 됨 | 3.1 차단 해제. 회사 정책으로 PowerShell이 막혔으면 `bin\sddrun.exe` 등을 직접 실행(`bin\sddrun.exe --help`) |
 | `'sdd.cmd'은(는) … 명령 … 이 아닙니다` | 현재 폴더의 실행 파일을 찾지 않도록 설정된 PC다. 명령 앞에 `.\`를 붙인다(`.\sdd.cmd doctor`, cmd·PowerShell 모두 동작) |
 | `doctor`에서 실행 파일이 "[없음]" | git으로 받아 `bin\`이 없는 경우. zip을 받거나 `sdd.cmd build-tools`(3.4 아래 참고) |
 | 화면 글자가 깨짐 | 명령 창 글꼴을 "D2Coding"이나 "맑은 고딕"으로 바꾼다. 파일 내용은 UTF-8이라 깨지지 않는다 |
-| DOCX에 "【그림 없음】" | `60_figures\png\<id>.png`를 넣고 `build`를 다시 실행 |
+| 문서에 "【그림 없음】" | `60_figures\png\<id>.png`를 넣고 `build`를 다시 실행 |
+| `sdd.cmd hwp`: "한글 자동화 개체가 없습니다" | 한글이 설치되지 않은 PC. SDD.hwpx를 한글이 있는 PC에서 연다 |
+| `sdd.cmd hwp`가 멈춤 | 한글의 "접근 허용" 창이 뒤에 떠 있다. 창을 찾아 [모두 허용]. 15분이 지나면 스크립트가 자기가 띄운 한글을 닫고 실패로 끝낸다 |
+| 차례 쪽 번호가 비어 있음 | `sdd.cmd hwp`가 "차례 쪽 번호를 채우지 못했습니다"를 냈다. 한글에서 차례 쪽을 직접 고치거나 도구 → 차례/색인 → 차례 만들기 |
 
 ---
 
@@ -356,10 +369,11 @@ sdd.cmd prompt -Work D:\sdd-work\radar -Unit 4.1.1.1
 | `sdd.cmd index / facts / design-draft -Work W` | 단계별로 다시 실행(`design-draft`는 `-Force` 없으면 기존 파일을 덮지 않음) |
 | `sdd.cmd ping -Work W` | LLM 연결 확인 |
 | `sdd.cmd plan -Work W` | 작성 단위 목록 |
-| `sdd.cmd write -Work W [-Unit U] [-From U] [-Redo] [-DryRun]` | 원고 작성. `-DryRun`은 프롬프트만 만들고 LLM은 부르지 않음 |
+| `sdd.cmd write -Work W [-Unit U] [-From U] [-Redo] [-DryRun] [-Parallel N]` | 원고 작성. `-DryRun`은 프롬프트만 만들고 LLM은 부르지 않음. `-Parallel`은 동시에 보낼 단위 수 |
 | `sdd.cmd status -Work W` | 진행 상태 |
 | `sdd.cmd verify -Work W` | 전체 검증 |
-| `sdd.cmd build -Work W [-Out F]` | DOCX 조립 |
+| `sdd.cmd build -Work W [-Format all|docx|hwpx] [-Template T] [-Out F]` | HWPX(템플릿 서식)·DOCX 조립 |
+| `sdd.cmd hwp -Work W [-Pdf] [-NoToc] [-Out F]` | 한글로 SDD.hwpx를 열어 차례 쪽 번호를 채우고 .hwp(.pdf) 저장 |
 | `sdd.cmd all -Work W` | 작성 → 검증 → 조립 |
 | `sdd.cmd prompt / accept -Work W -Unit U` | 수동 모드 |
 | `sdd.cmd build-tools` | 소스에서 실행 파일 다시 만들기(.NET 9 SDK 필요) |

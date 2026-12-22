@@ -36,8 +36,8 @@ sdd.cmd build  -Work examples\pwradar-sdd
 ```
 
 - 검증 결과: **오류 0**, 경고 614. 경고 대부분(556건)은 V-FACT-04(수치에 근거 태그 없음)다. 이 원고는 근거 태그 규칙을 만들기 전에 쓴 것이라 `{{F:…}}` 태그와 `25_facts\facts.jsonl`이 없다. 나머지는 V-CODE-01·05(소스에 없는 이름·구조 표기 확인 요청), V-FMT-08(긴 셀) 등 검토용 경고다.
-- `build`는 `80_output\SDD.docx`를 새로 만든다. 저장된 `PWRadarSystem_SDD.docx`와 본문 문단 15,727개가 글자 하나까지 같다(그림 파일은 다시 그리지 않고 `60_figures`의 것을 쓴다).
-- 한글에서 HWP로 저장한 파일은 넣지 않았다. `80_output\*.docx`를 한글에서 열어 차례를 새로 고친 뒤 저장한다.
+- `build`는 `80_output\SDD.docx`와 `SDD.hwpx`(템플릿 서식 한글 문서), `SDD.toc.json`을 새로 만든다. `SDD.docx`는 저장된 `PWRadarSystem_SDD.docx`와 본문 문단 15,727개가 글자 하나까지 같다(그림 파일은 다시 그리지 않고 `60_figures`의 것을 쓴다).
+- 한글에서 HWP로 저장한 파일은 넣지 않았다. 한글이 있는 PC에서 `sdd.cmd hwp -Work examples\pwradar-sdd -Pdf`로 만든다(차례 쪽 번호도 채움).
 
 ## 확정 결함 목록에 대해
 

@@ -15,11 +15,16 @@ param(
     [switch]$DryRun,
     [string]$Response,
     [string]$Out,
+    [int]$Parallel = 0,
+    [string]$Format,
+    [string]$Template,
+    [switch]$Pdf,
+    [switch]$NoToc,
     [switch]$Force
 )
 
 $ErrorActionPreference = "Stop"
-$Version = "1.0"          # 스킬 세트 버전(README.md 변경 이력과 맞춘다). pack이 zip 이름에 쓴다
+$Version = "1.1"          # 스킬 세트 버전(README.md 변경 이력과 맞춘다). pack이 zip 이름에 쓴다
 $Root = $PSScriptRoot
 # sdd.cmd(-File)로 부르면 "a,b"가 문자열 하나로 들어오므로 쉼표로 나눈다
 $Source = @($Source | Where-Object { $_ } | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
@@ -42,14 +47,17 @@ SDD 자동 작성 하네스 v$Version — 명령 목록 (자세한 설명: GETTI
   작성
     .\sdd.cmd ping   -Work <작업 폴더>     LLM 서버 연결 확인
     .\sdd.cmd plan   -Work <작업 폴더>     작성 단위 목록 보기
-    .\sdd.cmd write  -Work <작업 폴더> [-Unit 4.1.1.1] [-From 4.1] [-Redo] [-DryRun]
+    .\sdd.cmd write  -Work <작업 폴더> [-Unit 4.1.1.1] [-From 4.1] [-Redo] [-DryRun] [-Parallel 6]
                                            LLM으로 원고 작성(골격 채우기 → 검증 → 재작성 반복)
+                                           -Parallel: 동시에 보낼 단위 수(기본 project.yaml writer.parallel)
     .\sdd.cmd status -Work <작업 폴더>     단위별 진행 상태
 
   검증·조립
     .\sdd.cmd verify -Work <작업 폴더>     전체 검증 → 70_verify\report.md
-    .\sdd.cmd build  -Work <작업 폴더> [-Out <파일.docx>]
-                                           80_output\SDD.docx 조립(한글에서 열어 .hwp로 저장)
+    .\sdd.cmd build  -Work <작업 폴더> [-Format all|docx|hwpx] [-Template <템플릿.hwp>] [-Out <파일.docx>]
+                                           80_output\SDD.docx와 SDD.hwpx 조립. HWPX는 HWP 템플릿의 서식(글꼴·문단·스타일)을 그대로 씀
+    .\sdd.cmd hwp    -Work <작업 폴더> [-Pdf] [-NoToc] [-Out <파일.hwp>]
+                                           한글(설치된 PC)로 SDD.hwpx를 열어 차례 쪽 번호를 채우고 SDD.hwp(와 .pdf)로 저장
     .\sdd.cmd all    -Work <작업 폴더>     write → verify → build 한 번에
 
   수동 모드(서버 API 없이 채팅 화면만 쓸 때)
@@ -85,7 +93,26 @@ function Need-Work {
 function Run-Args([string]$sub) {
     $a = @($sub, "--work", $Work)
     foreach ($u in $Unit) { if ($u) { $a += @("--unit", $u) } }
+    if ($Parallel -gt 0 -and $sub -eq "write") { $a += @("--parallel", "$Parallel") }
     return , $a
+}
+
+function Build-Args {
+    $a = @("build", "--work", $Work)
+    if ($Format) { $a += @("--format", $Format.ToLower()) }
+    if ($Template) { $a += @("--template", [System.IO.Path]::GetFullPath($Template)) }
+    if ($Out) { $a += @("--out", [System.IO.Path]::GetFullPath($Out)) }
+    return , $a
+}
+
+function Build-Outputs {
+    # ChangeExtension(p, $null)은 PowerShell 5.1에서 "" 로 넘어가 "SDD." 가 된다. 디렉터리 + 파일 이름으로 만든다.
+    $stem = if ($Out) { $full = [System.IO.Path]::GetFullPath($Out); Join-Path ([System.IO.Path]::GetDirectoryName($full)) ([System.IO.Path]::GetFileNameWithoutExtension($full)) } else { Join-Path $Work "80_output\SDD" }
+    $f = if ($Format) { $Format.ToLower() } else { "all" }
+    $r = @()
+    if ($f -in "all", "docx") { $r += "$stem.docx" }
+    if ($f -in "all", "hwpx") { $r += "$stem.hwpx" }
+    return , $r
 }
 
 function Step([string]$title) { Write-Host ""; Write-Host "== $title" -ForegroundColor Cyan }
@@ -104,9 +131,11 @@ switch ($Command.ToLower()) {
         foreach ($f in "AGENTS.md", "skills\sdd-section-writer\prompts\system.md", "templates\dapa-sdd\template_spec.json") {
             if (Test-Path (Join-Path $Root $f)) { Write-Host "  [OK]  $f" } else { Write-Host "  [없음] $f" -ForegroundColor Yellow; $code = 1 }
         }
-        Step "한글(한컴오피스) — DOCX를 열어 HWP로 저장할 때 필요"
-        $hnc = @("HKLM:\SOFTWARE\HNC", "HKLM:\SOFTWARE\WOW6432Node\HNC") | Where-Object { Test-Path $_ }
-        if ($hnc) { Write-Host "  [OK]  한컴오피스 설치 흔적 있음" } else { Write-Host "  [확인 필요] 한컴오피스를 찾지 못함(다른 PC에서 변환해도 됨)" -ForegroundColor Yellow }
+        Step "한글(한컴오피스) — .\sdd.cmd hwp(SDD.hwpx → SDD.hwp 자동 저장)에 필요"
+        if ($null -ne [Type]::GetTypeFromProgID("HWPFrame.HwpObject")) { Write-Host "  [OK]  한글 자동화 개체(HWPFrame.HwpObject) 있음" }
+        else { Write-Host "  [확인 필요] 한글 자동화 개체 없음: SDD.hwpx를 한글이 있는 PC에서 열어 .hwp로 저장하면 됨" -ForegroundColor Yellow }
+        $tpl = @(Get-ChildItem (Join-Path $Root "templates\dapa-sdd") -Filter "*.hwp" -ErrorAction SilentlyContinue)
+        if ($tpl.Count -gt 0) { Write-Host "  [OK]  HWPX 서식 템플릿: $($tpl[0].Name)" } else { Write-Host "  [확인 필요] templates\dapa-sdd\*.hwp 없음: HWPX는 기본 서식으로 만들어짐" -ForegroundColor Yellow }
         if ($Work) {
             Need-Work
             Step "LLM 서버(project.yaml의 llm:)"
@@ -138,12 +167,14 @@ switch ($Command.ToLower()) {
         Step "5/6 전체 검증"
         $c = Invoke-Tool "sddcheck" @("verify", "--work", $w, "--quiet")
         if ($c -ne 0) { throw "전체 검증 오류: $w\70_verify\report.md" }
-        Step "6/6 DOCX 조립·형식 검사"
+        Step "6/6 DOCX·HWPX 조립·형식 검사"
         $c = Invoke-Tool "sddgen" @("build", "--work", $w)
         $c = Invoke-Tool "sddgen" @("validate", (Join-Path $w "80_output\SDD.docx"))
         if ($c -ne 0) { throw "DOCX 검사 실패" }
+        $c = Invoke-Tool "sddgen" @("validate", (Join-Path $w "80_output\SDD.hwpx"))
+        if ($c -ne 0) { throw "HWPX 검사 실패" }
         Write-Host ""
-        Write-Host "자체 시험 통과. 결과물: $w\80_output\SDD.docx (모의 LLM이라 내용은 '추후결정'으로 채워져 있음)" -ForegroundColor Green
+        Write-Host "자체 시험 통과. 결과물: $w\80_output\SDD.docx, SDD.hwpx (모의 LLM이라 내용은 '추후결정'으로 채워져 있음)" -ForegroundColor Green
     }
 
     "new" {
@@ -210,11 +241,25 @@ switch ($Command.ToLower()) {
 
     "build" {
         Need-Work
-        $a = @("build", "--work", $Work)
-        $docx = Join-Path $Work "80_output\SDD.docx"
-        if ($Out) { $docx = [System.IO.Path]::GetFullPath($Out); $a += @("--out", $docx) }
-        $code = Invoke-Tool "sddgen" $a
-        $null = Invoke-Tool "sddgen" @("validate", $docx)
+        $code = Invoke-Tool "sddgen" (Build-Args)
+        if ($code -eq 0) {
+            foreach ($f in (Build-Outputs)) {
+                if (Test-Path $f) { $v = Invoke-Tool "sddgen" @("validate", $f); if ($v -ne 0) { $code = 1 } }
+                else { Write-Host "결과 파일이 없습니다: $f" -ForegroundColor Red; $code = 1 }
+            }
+        }
+    }
+
+    "hwp" {
+        Need-Work
+        $src = Join-Path $Work "80_output\SDD.hwpx"
+        if (-not (Test-Path $src)) { throw "$src 가 없습니다. 먼저 .\sdd.cmd build -Work `"$Work`" 를 실행하세요." }
+        $ha = @{ Path = $src }
+        if ($Out) { $ha.OutHwp = [System.IO.Path]::GetFullPath($Out) }
+        if ($Pdf) { $ha.Pdf = $true }
+        if ($NoToc) { $ha.NoToc = $true }
+        & (Join-Path $Root "tools\hwp-save.ps1") @ha
+        $code = $LASTEXITCODE
     }
 
     "all" {
@@ -226,12 +271,24 @@ switch ($Command.ToLower()) {
         $null = Invoke-Tool "sddgen" @("figs", "--work", $Work)
         $v = Invoke-Tool "sddcheck" @("verify", "--work", $Work, "--quiet")
         Step "3/3 조립"
-        $b = Invoke-Tool "sddgen" @("build", "--work", $Work)
+        $b = Invoke-Tool "sddgen" (Build-Args)
+        if ($b -eq 0) {
+            foreach ($f in (Build-Outputs)) {
+                if (Test-Path $f) { if ((Invoke-Tool "sddgen" @("validate", $f)) -ne 0) { $b = 1 } }
+                else { Write-Host "결과 파일이 없습니다: $f" -ForegroundColor Red; $b = 1 }
+            }
+        }
         Write-Host ""
         if ($w1 -ne 0 -or $v -ne 0) {
             Write-Host "실패한 단위나 검증 오류가 남았습니다. $Work\70_verify\report.md 를 보고 고친 뒤 다시 실행하세요." -ForegroundColor Yellow
             $code = 1
-        } else { Write-Host "완료: $Work\80_output\SDD.docx" -ForegroundColor Green }
+        } elseif ($b -ne 0) {
+            Write-Host "조립 또는 결과 파일 검사에 실패했습니다. 위 출력을 확인하세요(남은 마크업이 원고 내용이면 그대로 두어도 된다)." -ForegroundColor Yellow
+            $code = 1
+        } else {
+            Write-Host ("완료: " + ((Build-Outputs) -join ", ")) -ForegroundColor Green
+            Write-Host "한글 파일(.hwp)은: .\sdd.cmd hwp -Work `"$Work`"  (한글이 설치된 PC)"
+        }
     }
 
     "build-tools" {
@@ -252,7 +309,7 @@ switch ($Command.ToLower()) {
             if (-not (Test-Path (Join-Path $Root "bin\$t.exe"))) { throw "bin\$t.exe 가 없습니다. 먼저 .\sdd.cmd build-tools 를 실행하세요." }
         }
         $zip = if ($Out) { [System.IO.Path]::GetFullPath($Out) } else { Join-Path $Root "dist\sdd-skillset-v$Version.zip" }
-        $skip = '^(dist/|\.vs/|tools/[^/]+/(bin|obj)/|tools/sddcheck/tests/cases/[^/]+/out/|examples/[^/]+/(45_units/|70_verify/report\.|80_output/SDD\.docx$))'
+        $skip = '^(dist/|\.vs/|tools/[^/]+/(bin|obj)/|tools/sddcheck/tests/cases/[^/]+/out/|examples/[^/]+/(45_units/|70_verify/report\.|80_output/SDD\.(docx|hwpx|hwp|pdf|toc\.json)$))'
         Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
         New-Item -ItemType Directory -Force (Split-Path $zip) | Out-Null
         if (Test-Path $zip) { Remove-Item $zip -Force }

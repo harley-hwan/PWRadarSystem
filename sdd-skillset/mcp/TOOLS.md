@@ -13,7 +13,9 @@
 > | `manuscript_write` | `sddrun accept --unit <id> --response <파일>`(이슈 블록 분리·저장 포함) |
 > | `manuscript_lint`·`verify_unit`·`verify_all` | `sddcheck lint`, `sddcheck verify --unit … --scope …`, `sddcheck verify` |
 > | `figure_render` | `sddgen figs`(흐름도) |
-> | `assemble`·`hwp_convert` | `sddgen build`(DOCX). HWPX 조립·한글 자동 변환은 미구현 |
+> | `assemble` | `sddgen build --work <W> --format all|hwpx|docx [--template <템플릿.hwp>]` → `80_output/SDD.hwpx`, `SDD.docx`, `SDD.toc.json`. 검사는 `sddgen validate <파일.hwpx|.docx>`, 템플릿 서식 대응은 `sddgen styles <템플릿.hwp>` |
+> | `hwp_convert` | `tools/hwp-save.ps1 -Path <SDD.hwpx> [-Pdf] [-NoToc]`(= `sdd.cmd hwp`). 한글이 설치된 대화형 세션에서만 |
+> | `pdf_pages` | 미구현(PDF 쪽 이미지는 `pdftoppm` 같은 외부 도구) |
 
 ## 1. 공통
 
@@ -124,14 +126,15 @@
 
 ### assemble
 ```json
-{"input": {"backend": "hwpx", "draft": false},
- "output": {"ok": true, "hwpx": "work/80_output/PWRadarSystem_SDD.hwpx", "tables": 372, "figures": 47, "headings": 509}}
+{"input": {"format": "all", "template": "templates/dapa-sdd/별첨1-5. (SW기술문서-03) 소프트웨어설계기술서(SDD).hwp"},
+ "output": {"ok": true, "hwpx": "work/80_output/SDD.hwpx", "docx": "work/80_output/SDD.docx", "toc": "work/80_output/SDD.toc.json",
+            "tables": 386, "figures": 47, "headings": 539, "missing_figures": 0, "validate_errors": 0}}
 ```
 
 ### hwp_convert
 ```json
-{"input": {"src": "work/80_output/PWRadarSystem_SDD.hwpx", "format": "PDF", "timeout_s": 300},
- "output": {"ok": true, "dst": "work/80_output/PWRadarSystem_SDD.pdf", "pages": 214}}
+{"input": {"src": "work/80_output/SDD.hwpx", "pdf": true, "fill_toc": true, "timeout_s": 900},
+ "output": {"ok": true, "hwp": "work/80_output/SDD.hwp", "pdf": "work/80_output/SDD.pdf", "toc_filled": 582}}
 ```
 
 ## 4. 게이트 보호

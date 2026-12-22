@@ -6,8 +6,8 @@
 
 | 파일 | 내용 | 크기 |
 |---|---|---|
-| `sdd-skillset-v1.0.zip` | 스킬 세트 전체(실행 파일, 실행기, 스킬 문서, 템플릿 원본·사양, 소스, 시험 사례, 완성 예제) | 약 100 MB |
-| `sdd-skillset-v1.0.zip.sha256.txt` | 압축 파일의 SHA-256 해시(전달 중 손상·변조 확인용) | 1 KB |
+| `sdd-skillset-v1.1.zip` | 스킬 세트 전체(실행 파일, 실행기, 스킬 문서, 템플릿 원본·사양, 소스, 시험 사례, 완성 예제) | 약 100 MB |
+| `sdd-skillset-v1.1.zip.sha256.txt` | 압축 파일의 SHA-256 해시(전달 중 손상·변조 확인용) | 1 KB |
 
 두 파일은 스킬 세트 폴더에서 `sdd.cmd pack`을 실행하면 `dist\`에 만들어진다. 압축 파일 안의 구성은 `README.md` 2절에 있다. 받은 사람은 이 두 파일만 있으면 되고, 별도 설치 프로그램은 없다(.NET 런타임도 실행 파일에 들어 있다).
 
@@ -19,7 +19,7 @@
 
 **보내기 전에 확인할 것**
 
-- `examples\pwradar-sdd\`는 PWRadarSystem SDD 작업 폴더 전체다(설계 지도, 원고, 코드 색인, 결함 목록, 최종 DOCX).
+- `examples\pwradar-sdd\`는 PWRadarSystem SDD 작업 폴더 전체다(설계 지도, 원고, 코드 색인, 결함 목록, 최종 DOCX). HWPX는 `sdd.cmd build -Work examples\pwradar-sdd`로 다시 만들 수 있어 넣지 않았다.
 - `skills\sdd-section-writer\examples\fewshot-examples.md`와 `references\common-mistakes.md`, `chapter-guide-dapa-sdd.md`에는 PWRadarSystem SDD를 작성하며 얻은 **실제 예문(함수 이름·설계 내용 일부)**이 들어 있다. 받는 사람이 PWRadarSystem 자료를 볼 수 없는 위치라면 보안 담당자와 확인한다. 예제 폴더는 빼고 보내도 동작에 지장이 없다. 퓨샷 예문은 빼면 모델의 형식 준수가 떨어지므로, 지우기보다 자기 체계 예문으로 바꾸는 것을 권한다.
 
 ## 2. 전달 방법
@@ -33,7 +33,7 @@
 받은 뒤 해시 확인(PowerShell):
 
 ```powershell
-Get-FileHash .\sdd-skillset-v1.0.zip -Algorithm SHA256
+Get-FileHash .\sdd-skillset-v1.1.zip -Algorithm SHA256
 ```
 
 출력의 Hash 값이 `.sha256.txt`의 값과 같아야 한다.
@@ -43,9 +43,9 @@ Get-FileHash .\sdd-skillset-v1.0.zip -Algorithm SHA256
 ## 3. 받는 사람이 준비할 것 (점검표)
 
 - [ ] Windows 10/11 64비트 작업 PC
-- [ ] LLM 서버: Ollama·vLLM·llama.cpp server·LM Studio 중 하나, **컨텍스트 32k 토큰 이상**으로 설정
+- [ ] LLM 서버: Ollama·vLLM·llama.cpp server·LM Studio 중 하나, **컨텍스트 32k 토큰 이상**으로 설정. 동시 작성을 쓰려면 요청 여러 개를 함께 처리하는 서버(vLLM·SGLang)
 - [ ] 모델: 한국어 지시(instruct) 모델, 30B급 이상 권장(GPU 메모리에 맞게). 라이선스 확인
-- [ ] 한글(한컴오피스): DOCX를 열어 HWP로 저장할 PC 한 대
+- [ ] 한글(한컴오피스): SDD.hwpx를 HWP·PDF로 저장할 PC 한 대(`sdd.cmd hwp`). 대화형으로 로그인한 Windows 세션에서 실행
 - [ ] 대상 소스 코드(읽기 권한), 있으면 README·설계 메모 같은 개발 문서
 - [ ] 설계 지도를 다듬고 결과를 검토할 사람(소프트웨어 구조를 아는 개발자)
 
@@ -74,10 +74,10 @@ Get-FileHash .\sdd-skillset-v1.0.zip -Algorithm SHA256
 
 ## 6. 전달할 때 함께 보낼 안내문 (예시)
 
-> 제목: SDD 자동 작성 도구(스킬 세트) v1.0 전달
+> 제목: SDD 자동 작성 도구(스킬 세트) v1.1 전달
 >
 > 로컬 LLM으로 SDD(소프트웨어설계기술서) 초안을 만드는 도구입니다.
-> - 파일: sdd-skillset-v1.0.zip(약 100 MB), sdd-skillset-v1.0.zip.sha256.txt
+> - 파일: sdd-skillset-v1.1.zip(약 100 MB), sdd-skillset-v1.1.zip.sha256.txt
 > - 위치: (파일 서버 경로)
 > - 시작: 압축을 풀고 `sdd.cmd selftest` → `GETTING_STARTED.md`를 따라 하시면 됩니다.
 > - 필요한 것: 사내 LLM 서버(컨텍스트 32k 이상), 한글(HWP 저장용).
@@ -90,7 +90,8 @@ Get-FileHash .\sdd-skillset-v1.0.zip -Algorithm SHA256
 |---|---|
 | 실제 로컬 모델로 전체 문서 생성 | **미검증.** 모의 LLM으로 전체 흐름(PWRadarSystem 153개 단위, 소형 예제)과 재작성 흐름만 확인. 모델 품질에 따라 재시도·실패 단위가 생긴다 |
 | 템플릿 | 방위사업청 SDD(SW기술문서-03) 사양만 들어 있음. 다른 템플릿은 사양을 사람이 만들어야 함 |
-| HWP 출력 | DOCX를 만들고 한글에서 HWP로 저장. 표 너비·글꼴·목차는 한글에서 확인 필요 |
+| HWP 출력 | 템플릿 서식의 HWPX를 만들고 `sdd.cmd hwp`(한글 자동화)로 HWP·PDF 저장과 차례 쪽 번호 채우기. **HWPX를 한글에서 열어 본 것과 한글 자동화는 한글이 없는 PC에서 만들어 미확인.** 첫 사용 때 한글에서 쪽 나눔·표·그림·차례를 확인 |
+| 동시 작성 | `writer.parallel`. 모의 서버로만 확인(결과는 순차와 같음). 실제 서버의 동시 처리 수에 맞춰 정한다 |
 | 그림 | 흐름도만 자동. 구조도·시퀀스도 등은 사람이 그려 넣음 |
 | 설계 분해 | 초안(파일 = CSU)만 자동. 사람이 다듬어야 문서다운 구조가 됨 |
 | 코드 색인 | C/C++·Python 정규식 기반 간이 색인. 매크로가 복잡한 코드는 함수를 놓칠 수 있음(`20_code\symbols.jsonl` 확인) |
@@ -98,8 +99,8 @@ Get-FileHash .\sdd-skillset-v1.0.zip -Algorithm SHA256
 
 ## 8. 유지보수
 
-- 버전: v1.0 (2026-12-11). 고칠 때마다 `README.md` 맨 아래에 변경 이력을 한 줄씩 남기고, `sdd.ps1` 맨 위의 `$Version`을 올린 뒤 `sdd.cmd pack`으로 새 zip을 만든다.
+- 버전: v1.1 (2026-12-17). 고칠 때마다 `README.md` 맨 아래에 변경 이력을 한 줄씩 남기고, `sdd.ps1` 맨 위의 `$Version`을 올린 뒤 `sdd.cmd pack`으로 새 zip을 만든다.
 - 프롬프트·지침·예문 같은 **문서만 고칠 때**는 빌드가 필요 없다. 고친 뒤 `sdd.cmd selftest`로 깨지지 않았는지 확인한다.
 - **실행 파일 소스(tools\)를 고칠 때**는 .NET 9 SDK가 있는 PC에서 `sdd.cmd build-tools` → `sdd.cmd selftest`(검증기 시험 사례 포함) → `sdd.cmd verify -Work examples\pwradar-sdd`(오류 0이어야 함).
 - 실제 문서 작성에서 모델이 자주 틀리는 것은 `common-mistakes.md`에 "잘못 / 바르게 / 미리 막기" 형식으로 더해 간다. 이 파일이 쌓일수록 재작성 횟수가 준다.
-- 다시 압축은 `sdd.cmd pack`이 한다. 빌드 중간 산출물(`tools\*\bin|obj`), 시험 출력(`tests\cases\*\out`), 예제의 실행 결과(`70_verify\report.*`, `45_units`, `80_output\SDD.docx`), `dist\`는 빼고, `bin\`의 실행 파일은 넣는다.
+- 다시 압축은 `sdd.cmd pack`이 한다. 빌드 중간 산출물(`tools\*\bin|obj`), 시험 출력(`tests\cases\*\out`), 예제의 실행 결과(`70_verify\report.*`, `45_units`, `80_output\SDD.docx|hwpx|hwp|pdf|toc.json`), `dist\`는 빼고, `bin\`의 실행 파일은 넣는다.

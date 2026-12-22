@@ -19,6 +19,7 @@ public sealed class RunConfig
     public JsonObject Extra = new();
     // writer
     public int FunctionsPerCall = 6, MaxMajorFunctions = 20, LongFunctionLines = 40, MaxFacts = 60, MaxEvidence = 30;
+    public int Parallel = 1;                                   // 동시에 LLM에 보낼 작성 단위 수(서버의 동시 처리 수에 맞춘다)
     public List<string> Docs = new();
     public string Baseline = "";
     public string SkillsDir = "";
@@ -49,6 +50,8 @@ public sealed class RunConfig
         c.MaxMajorFunctions = (int)(Num(w, "max_major_functions") ?? c.MaxMajorFunctions);
         c.LongFunctionLines = (int)(Num(w, "long_function_lines") ?? c.LongFunctionLines);
         c.MaxFacts = (int)(Num(w, "max_facts") ?? c.MaxFacts);
+        c.Parallel = Math.Clamp((int)(Num(w, "parallel") ?? c.Parallel), 1, 32);
+        if (int.TryParse(Env("SDD_PARALLEL"), out int envPar)) c.Parallel = Math.Clamp(envPar, 1, 32);
         c.Docs = ws.Project["inputs"].StrList("docs");
         c.Baseline = ws.Project["project"].Str("baseline") ?? ws.Project["project"].Str("version") ?? "";
         c.IncludeAgents = c.MaxContext >= 32000;

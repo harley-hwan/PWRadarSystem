@@ -21,8 +21,9 @@ public static class Program
           sddrun ping   --work <폴더>          LLM 서버 연결·응답을 확인한다
           sddrun prompt --work <폴더> [--unit <id>]...
                                              골격과 프롬프트를 파일로 내보낸다(수동 모드: 채팅 도구에 붙여 넣기)
-          sddrun write  --work <폴더> [--unit <id>]... [--from <id>] [--redo] [--dry-run]
+          sddrun write  --work <폴더> [--unit <id>]... [--from <id>] [--redo] [--dry-run] [--parallel <N>]
                                              LLM으로 원고를 작성·검증·재작성한다(완료된 단위는 건너뜀)
+                                             --parallel: 동시에 보낼 단위 수(기본 writer.parallel, 환경변수 SDD_PARALLEL)
           sddrun accept --work <폴더> --unit <id> [--response <파일>]
                                              수동 모드: 45_units/<id>/response.md를 검사해 통과하면 원고로 저장
           sddrun status --work <폴더>          단위별 진행 상태
@@ -107,10 +108,13 @@ public static class Program
             case "write":
             {
                 string work = Work(); var ids = Opts("--unit"); string? from = Opt("--from");
+                string? parS = Opt("--parallel");
+                int? par = null;
+                if (parS != null) { if (!int.TryParse(parS, out int pv) || pv < 1) throw new ArgumentException("--parallel 값은 1 이상의 정수"); par = pv; }
                 bool redo = Flag("--redo"), dry = Flag("--dry-run"); NoRest();
                 var r = new Runner(work, skills, o);
                 r.SavePlan();
-                int rc = r.Write(Select(r, ids, from), redo, dry);
+                int rc = r.Write(Select(r, ids, from), redo, dry, par);
                 if (!dry) { o.WriteLine(); r.PrintStatus(); }
                 return rc;
             }

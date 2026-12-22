@@ -18,10 +18,10 @@ description: HWP(5.0) 또는 HWPX 형식의 SDD 템플릿을 분석하여 장·�
 | 입력 | 판별 | 처리 |
 |---|---|---|
 | `.hwpx` | ZIP, 첫 항목 `mimetype` | XML 직접 분석(가장 정확) |
-| `.hwp` | OLE 복합문서 서명 `D0 CF 11 E0 A1 B1 1A E1` | 한글이 있으면 HWPX로 변환 후 분석(`hwp-assembler/references/hancom-automation.md`). 없으면 `scripts/hwpdump`로 덤프 |
+| `.hwp` | OLE 복합문서 서명 `D0 CF 11 E0 A1 B1 1A E1` | 변환 없이 그대로 읽는다. 구조(문단·표)는 `scripts/hwpdump`로 덤프, 서식(글꼴·글자/문단 모양·스타일)은 `bin\sddgen.exe styles <템플릿.hwp> --out 10_template\raw`로 덤프(`header.xml`, `style_map.txt`) |
 | 배포용·암호 문서 | FileHeader 속성 비트 1(암호), 2(배포용) | 중단하고 원본을 요청 |
 
-HWPX로 변환한 템플릿은 S10 조립에도 그대로 쓰므로 `work/input/`에 보관한다.
+S10 조립(sddgen)은 템플릿 .hwp의 서식 정의를 직접 읽으므로 HWPX로 바꿔 둘 필요가 없다. 템플릿 경로는 `project.yaml`의 `document: template_hwp:`(비우면 스킬 세트 `templates/dapa-sdd/*.hwp`).
 
 ## 3. 절차
 

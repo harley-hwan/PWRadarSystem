@@ -81,7 +81,7 @@ work/
 | S7 서술 절 | sdd-section-writer(모드 L) | 작업 단위별 입력 묶음 | 장·CSC·CSU·인터페이스 원고 | 단위 검증 통과 또는 재시도 한도 도달(이슈 기록) |
 | S8 그림 | figure-builder | 원고의 그림 참조, design_map, facts | src/, png/ | 모든 `{fig=…}` 참조가 PNG로 존재 |
 | S9 전체 검증 | sdd-verifier | 원고 전체 + 모든 DB | report.json, report.md | 오류 0, 경고는 사람이 확인, **G3 승인** |
-| S10 조립 | hwp-assembler | 원고, 그림, template_hwpx, style_map | .hwpx(+.hwp, .pdf) | 한글에서 열림, PDF 생성 |
+| S10 조립 | hwp-assembler | 원고, 그림, 템플릿 .hwp(서식 정의), project.yaml `document:` | .hwpx, .docx, toc.json(+.hwp, .pdf) | `sddgen validate` 구조 오류 0, 한글에서 열림, PDF 생성 |
 | S11 점검 | hwp-assembler | PDF | pages/, g4_checklist.md | **G4 승인** |
 
 ### 3.1 참조 구현으로 실행하기
@@ -99,8 +99,8 @@ work/
 | S6·S7 | `sdd.cmd write` (= `sddrun write`): 작성 단위 계획 → 골격 → 프롬프트 → LLM → 응답 정리 → 골격 보존 검사 → 단위 검증 → 재작성 | 구현 |
 | S8 | `sddgen figs`: ```` ```flow ```` 흐름도를 PNG로. `그림: {fig=id}`는 사람이 `60_figures/png/<id>.png`를 넣는다 | 흐름도만 자동 |
 | S9 | `sdd.cmd verify` (= `sddcheck verify`) → `70_verify/report.md` (**G3**) | 구현(의미 검토는 사람) |
-| S10 | `sdd.cmd build` (= `sddgen build`): 원고 → DOCX. 한글에서 열어 HWP로 저장 | DOCX 경로 구현. HWPX 직접 조립은 미구현 |
-| S11 | (사람) 한글에서 차례 새로 고침, 쪽 점검(**G4**) | 사람 |
+| S10 | `sdd.cmd build` (= `sddgen build --format all`): 원고 → SDD.hwpx(템플릿 .hwp의 서식 정의 사용) + SDD.docx(검토용) + SDD.toc.json. 이어서 한글이 있는 PC에서 `sdd.cmd hwp -Pdf`: 차례 쪽 번호 채우기 → SDD.hwp, SDD.pdf | 구현. 한글 자동화(`hwp`)는 한글이 설치된 대화형 세션에서만 |
+| S11 | (사람) PDF·한글에서 쪽 점검(**G4**). 쪽 이미지 자동 점검은 미구현 | 사람 |
 
 작성 단위는 `sddrun plan`이 템플릿 사양과 설계 지도로 정한다: 반복 절 머리(스크립트), CSC 실행 개념(`csc_concept`), CSU 상세(`csu_detail`, 함수 내역은 `writer.functions_per_call`개씩 나눔), 외부·내부·사용자 인터페이스, 그 밖의 서술 절(`narrative`). 단위마다 `45_units/<단위>/`에 골격·프롬프트·응답·결과가 남으므로 무엇을 보냈고 무엇이 돌아왔는지 언제든 확인할 수 있다.
 

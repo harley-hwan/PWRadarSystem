@@ -31,7 +31,8 @@ public sealed class LlmClient
         {
             string mock = Mock(skeletonForMock);
             // mock-flaky: 단위마다 첫 응답을 일부러 망가뜨려 재작성 흐름을 시험한다
-            if (cfg.Endpoint.Equals("mock-flaky", StringComparison.OrdinalIgnoreCase) && seen.Add(skeletonForMock)) mock = Flaky(mock);
+            bool first; lock (seen) first = seen.Add(skeletonForMock);
+            if (cfg.Endpoint.Equals("mock-flaky", StringComparison.OrdinalIgnoreCase) && first) mock = Flaky(mock);
             return new LlmResult(mock, "stop", 0, 0, 0);
         }
         if (cfg.Model.Length == 0) throw new ArgumentException("project.yaml의 llm.model(또는 환경변수 SDD_LLM_MODEL)이 비어 있음");

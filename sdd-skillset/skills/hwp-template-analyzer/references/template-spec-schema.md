@@ -5,7 +5,7 @@
 ```json
 {
   "template": {
-    "path": "work/input/SDD_template.hwpx",
+    "path": "work/input/SDD_template.hwp",
     "sha256": "…",
     "title": "소프트웨어설계기술서(SDD)",
     "revision": "2024.12.26",

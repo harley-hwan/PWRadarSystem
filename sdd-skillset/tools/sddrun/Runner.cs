@@ -100,60 +100,107 @@ public sealed class Runner
         public bool Truncated;
     }
 
-    public int Write(IEnumerable<Unit> units, bool redo, bool dryRun)
+    // 동시 작성(writer.parallel > 1)일 때: LLM 호출만 겹치고, 검증·원고 저장·issues.jsonl·order.txt 갱신은 io 잠금 안에서 하나씩 한다.
+    readonly object io = new(), say = new();
+    bool par;
+
+    /// <summary>한 단위의 출력 줄을 한 번에 쓴다(동시 작성 때 줄이 섞이지 않게).</summary>
+    void Say(params string[] lines) { lock (say) foreach (var l in lines) o.WriteLine(l); }
+
+    public int Write(IEnumerable<Unit> units, bool redo, bool dryRun, int? parallel = null)
     {
         var llm = new LlmClient(Cfg);
         int failed = 0;
+        var todo = new List<Unit>();
         foreach (var u in units)
         {
             if (!redo && Result(u)?.Str("status") == "ok" && File.Exists(Path.Combine(MsDir, u.File))) { o.WriteLine($"{u.Id}: 완료됨(건너뜀, 다시 쓰려면 --redo)"); continue; }
             if (dryRun) { ExportPrompt(u); continue; }
-            bool ok = u.UsesLlm ? WriteLlm(u, llm) : WriteScript(u);
-            if (!ok) failed++;
-            UpdateOrder();
+            todo.Add(u);
         }
+        int n = Math.Clamp(parallel ?? Cfg.Parallel, 1, 32);
+        par = n > 1 && todo.Count(u => u.UsesLlm) > 1;
+        if (!par)
+        {
+            foreach (var u in todo)
+            {
+                bool ok = u.UsesLlm ? WriteLlm(u, llm) : WriteScript(u);
+                if (!ok) failed++;
+                UpdateOrder();
+            }
+            return failed > 0 ? 1 : 0;
+        }
+        o.WriteLine($"동시 작성: 단위 {todo.Count}개를 최대 {n}개씩 LLM에 보낸다(writer.parallel). 끝난 순서대로 표시된다.");
+        // 스크립트 단위는 LLM을 쓰지 않으므로 먼저 차례로 처리한다
+        foreach (var u in todo.Where(u => !u.UsesLlm)) { if (!WriteScript(u)) failed++; lock (io) UpdateOrder(); }
+        var t0 = DateTime.Now;
+        try
+        {
+            Parallel.ForEach(todo.Where(u => u.UsesLlm), new ParallelOptions { MaxDegreeOfParallelism = n }, u =>
+            {
+                bool ok = WriteLlm(u, llm);
+                if (!ok) Interlocked.Increment(ref failed);
+                lock (io) UpdateOrder();
+            });
+        }
+        catch (AggregateException ae) { throw ae.InnerExceptions[0]; }
+        o.WriteLine($"동시 작성 끝: {(DateTime.Now - t0).TotalSeconds:F0}초");
         return failed > 0 ? 1 : 0;
     }
 
     bool WriteScript(Unit u)
     {
-        string text = Skeleton(u) + "\n@@ISSUES\n@@END\n";
-        var c = Evaluate(u, text, text, "stop");
-        Finish(u, c, 0, c.Errors.Count == 0);
-        o.WriteLine($"{u.Id}: 스크립트 생성 {(c.Errors.Count == 0 ? "통과" : "오류 " + c.Errors.Count)}");
+        Check c;
+        lock (io)
+        {
+            string text = Skeleton(u) + "\n@@ISSUES\n@@END\n";
+            c = Evaluate(u, text, text, "stop"); Finish(u, c, 0, c.Errors.Count == 0);
+        }
+        Say($"{u.Id}: 스크립트 생성 {(c.Errors.Count == 0 ? "통과" : "오류 " + c.Errors.Count)}");
         return c.Errors.Count == 0;
     }
 
     bool WriteLlm(Unit u, LlmClient llm)
     {
         string dir = Path.Combine(UnitsDir, u.Id);
-        string sk = Skeleton(u);
+        string sk, user; Dictionary<string, string> vars; bool cut;
+        lock (io) { sk = Skeleton(u); (user, vars, cut) = pb.Build(u, sk); }   // 골격 생성기는 내부 버퍼를 공유한다
         Txt.Write(Path.Combine(dir, "skeleton.md"), sk);
-        var (user, vars, cut) = pb.Build(u, sk);
         Check? last = null; List<string>? prevIds = null;
         int maxAttempts = Cfg.Retries + 1;
         for (int a = 1; a <= maxAttempts; a++)
         {
-            string prompt = a == 1 ? user : pb.Repair(u, vars, last!.Clean, FormatErrors(last), prevIds != null && last.Ids.Intersect(prevIds).Any());
+            string prompt;
+            if (a == 1) prompt = user;
+            else lock (io) prompt = pb.Repair(u, vars, last!.Clean, FormatErrors(last), prevIds != null && last.Ids.Intersect(prevIds).Any());
             double temp = a == 1 ? Cfg.Temperature : Cfg.RetryTemperature;
             Txt.Write(Path.Combine(dir, $"attempt{a}.prompt.txt"), prompt);
-            o.Write($"{u.Id}: {a}회차 요청(약 {Cfg.EstTokens(pb.System + prompt)} 토큰{(a == 1 && cut ? ", 입력 일부 생략" : "")}) … ");
+            string head = $"{u.Id}: {a}회차 요청(약 {Cfg.EstTokens(pb.System + prompt)} 토큰{(a == 1 && cut ? ", 입력 일부 생략" : "")})";
+            if (par) Say(head); else o.Write(head + " … ");
+            string who = par ? $"{u.Id}: {a}회차 " : "";
             LlmResult r;
             try { r = llm.Chat(pb.System, prompt, temp, sk); }
-            catch (IOException e) { o.WriteLine("실패"); o.WriteLine("  " + e.Message); Finish(u, new Check { Errors = { e.Message } }, a, false); return false; }
+            catch (IOException e)
+            {
+                Say(who + "실패", "  " + e.Message);
+                lock (io) Finish(u, new Check { Errors = { e.Message } }, a, false);
+                return false;
+            }
             Txt.Write(Path.Combine(dir, $"attempt{a}.response.txt"), r.Text);
             prevIds = last?.Ids;
-            last = Evaluate(u, sk, r.Text, r.Finish);
-            o.WriteLine(last.Errors.Count == 0 ? $"통과 ({r.Seconds:F0}초, 출력 {r.CompletionTokens} 토큰)" : $"오류 {last.Errors.Count} ({r.Seconds:F0}초)");
-            foreach (var e in last.Errors.Take(5)) o.WriteLine("    " + e);
-            if (last.Errors.Count == 0) { Finish(u, last, a, true); return true; }
+            lock (io) last = Evaluate(u, sk, r.Text, r.Finish);
+            var lines = new List<string> { who + (last.Errors.Count == 0 ? $"통과 ({r.Seconds:F0}초, 출력 {r.CompletionTokens} 토큰)" : $"오류 {last.Errors.Count} ({r.Seconds:F0}초)") };
+            lines.AddRange(last.Errors.Take(5).Select(e => "    " + e));
+            if (last.Errors.Count == 0) { Say(lines.ToArray()); lock (io) Finish(u, last, a, true); return true; }
             if (last.Truncated)
             {
-                o.WriteLine("    출력이 잘렸다: writer.functions_per_call 또는 llm.max_output_tokens를 조정한 뒤 다시 실행(이어 쓰기는 하지 않는다)");
-                Finish(u, last, a, false); return false;
+                lines.Add("    출력이 잘렸다: writer.functions_per_call 또는 llm.max_output_tokens를 조정한 뒤 다시 실행(이어 쓰기는 하지 않는다)");
+                Say(lines.ToArray());
+                lock (io) Finish(u, last, a, false); return false;
             }
+            Say(lines.ToArray());
         }
-        Finish(u, last!, maxAttempts, false);
+        lock (io) Finish(u, last!, maxAttempts, false);
         return false;
     }
 
@@ -302,6 +349,9 @@ public sealed class Runner
         var keep = File.Exists(p) ? File.ReadAllLines(p, Encoding.UTF8).Where(l => l.Trim().Length > 0 && (JsonNode.Parse(l) as JsonObject).Str("unit") != u.Id).ToList() : new();
         foreach (var (k, t) in issues)
             keep.Add(new JsonObject { ["unit"] = u.Id, ["file"] = u.File, ["kind"] = k, ["text"] = t, ["status"] = "open" }.ToJsonString(Compact));
+        // 작성 단위 순서로 정렬(동시 작성으로 끝나는 순서가 달라도 같은 파일이 되게). 같은 단위 안의 순서는 그대로 둔다
+        var rank = Plan.Select((x, i) => (x.Id, i)).ToDictionary(x => x.Id, x => x.i);
+        keep = keep.Select((l, i) => (l, i)).OrderBy(x => rank.GetValueOrDefault((JsonNode.Parse(x.l) as JsonObject).Str("unit") ?? "", int.MaxValue)).ThenBy(x => x.i).Select(x => x.l).ToList();
         Txt.Write(p, string.Join("\n", keep) + (keep.Count > 0 ? "\n" : ""));
     }
 
