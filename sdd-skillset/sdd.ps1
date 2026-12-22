@@ -20,11 +20,16 @@ param(
     [string]$Template,
     [switch]$Pdf,
     [switch]$NoToc,
-    [switch]$Force
+    [switch]$Force,
+    [switch]$Http,
+    [int]$Port = 8765,
+    [string]$Bind,
+    [string]$AllowHost,
+    [switch]$ReadOnly
 )
 
 $ErrorActionPreference = "Stop"
-$Version = "1.1"          # 스킬 세트 버전(README.md 변경 이력과 맞춘다). pack이 zip 이름에 쓴다
+$Version = "1.2"          # 스킬 세트 버전(README.md 변경 이력과 맞춘다). pack이 zip 이름에 쓴다
 $Root = $PSScriptRoot
 # sdd.cmd(-File)로 부르면 "a,b"가 문자열 하나로 들어오므로 쉼표로 나눈다
 $Source = @($Source | Where-Object { $_ } | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
@@ -63,6 +68,11 @@ SDD 자동 작성 하네스 v$Version — 명령 목록 (자세한 설명: GETTI
   수동 모드(서버 API 없이 채팅 화면만 쓸 때)
     .\sdd.cmd prompt -Work <작업 폴더> -Unit <단위>    45_units\<단위>\prompt.txt 만들기
     .\sdd.cmd accept -Work <작업 폴더> -Unit <단위>    45_units\<단위>\response.md 검사·반영
+
+  MCP 서버(채팅 화면의 LLM이 이 도구들을 직접 부르게 할 때. 설명: mcp\README.md)
+    .\sdd.cmd mcp    -Work <작업 폴더>     LM Studio·Qwen-Agent 등에 붙여 넣을 설정 보기
+    .\sdd.cmd mcp    -Work <작업 폴더> -Http [-Port 8765] [-Bind <IP>] [-AllowHost <이름>] [-ReadOnly]
+                                           Open WebUI용 HTTP 서버 켜기(끄려면 Ctrl+C)
 
   그 밖
     .\sdd.cmd index | facts | design-draft -Work <작업 폴더> [-Force]   단계별 실행
@@ -123,7 +133,7 @@ switch ($Command.ToLower()) {
 
     "doctor" {
         Step "실행 파일"
-        foreach ($t in "sddrun", "sddcheck", "sddgen") {
+        foreach ($t in "sddrun", "sddcheck", "sddgen", "sddmcp") {
             try { $p = Get-Tool $t; Write-Host ("  [OK]  {0,-9} {1}" -f $t, ($p -join " ")) }
             catch { Write-Host ("  [없음] {0,-9} {1}" -f $t, $_.Exception.Message) -ForegroundColor Yellow; $code = 1 }
         }
@@ -147,32 +157,39 @@ switch ($Command.ToLower()) {
     "selftest" {
         $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("sdd-selftest-" + [Guid]::NewGuid().ToString("N").Substring(0, 8))
         $tests = Join-Path $Root "tools\sddcheck\tests"
-        Step "1/6 검증기 시험 사례"
+        Step "1/7 검증기 시험 사례"
         $c = Invoke-Tool "sddcheck" @("test", $tests)
         if ($c -ne 0) { throw "검증기 시험 실패" }
-        Step "2/6 시험용 작업 폴더 복사 → $tmp"
+        Step "2/7 시험용 작업 폴더 복사 → $tmp"
         New-Item -ItemType Directory -Force $tmp | Out-Null
         Copy-Item -Recurse (Join-Path $tests "mini-work") (Join-Path $tmp "mini-work")
         Copy-Item -Recurse (Join-Path $tests "mini-src") (Join-Path $tmp "mini-src")
+        Copy-Item -Recurse (Join-Path $tests "mini-work") (Join-Path $tmp "mcp-work")
         $w = Join-Path $tmp "mini-work"
         $old = $env:SDD_LLM_ENDPOINT
         try {
             $env:SDD_LLM_ENDPOINT = "mock-flaky"     # 모의 LLM: 단위마다 첫 응답을 일부러 틀리게 해 재작성까지 시험
-            Step "3/6 원고 작성(모의 LLM)"
+            Step "3/7 원고 작성(모의 LLM)"
             $c = Invoke-Tool "sddrun" @("write", "--work", $w, "--skills", $Root)
             if ($c -ne 0) { throw "원고 작성 실패" }
         } finally { $env:SDD_LLM_ENDPOINT = $old }
-        Step "4/6 그림"
+        Step "4/7 그림"
         $c = Invoke-Tool "sddgen" @("figs", "--work", $w)
-        Step "5/6 전체 검증"
+        Step "5/7 전체 검증"
         $c = Invoke-Tool "sddcheck" @("verify", "--work", $w, "--quiet")
         if ($c -ne 0) { throw "전체 검증 오류: $w\70_verify\report.md" }
-        Step "6/6 DOCX·HWPX 조립·형식 검사"
+        Step "6/7 DOCX·HWPX 조립·형식 검사"
         $c = Invoke-Tool "sddgen" @("build", "--work", $w)
         $c = Invoke-Tool "sddgen" @("validate", (Join-Path $w "80_output\SDD.docx"))
         if ($c -ne 0) { throw "DOCX 검사 실패" }
         $c = Invoke-Tool "sddgen" @("validate", (Join-Path $w "80_output\SDD.hwpx"))
         if ($c -ne 0) { throw "HWPX 검사 실패" }
+        Step "7/7 MCP 서버(접속 → 작성 → 제출 → 고치기 → 검증 → 조립)"
+        try {
+            $env:SDD_LLM_ENDPOINT = "mock-flaky"
+            $c = Invoke-Tool "sddmcp" @("check", "--work", (Join-Path $tmp "mcp-work"), "--skills", $Root, "--full")
+            if ($c -ne 0) { throw "MCP 서버 시험 실패" }
+        } finally { $env:SDD_LLM_ENDPOINT = $old }
         Write-Host ""
         Write-Host "자체 시험 통과. 결과물: $w\80_output\SDD.docx, SDD.hwpx (모의 LLM이라 내용은 '추후결정'으로 채워져 있음)" -ForegroundColor Green
     }
@@ -262,6 +279,17 @@ switch ($Command.ToLower()) {
         $code = $LASTEXITCODE
     }
 
+    "mcp" {
+        Need-Work
+        if ($Http) {
+            $a = @("--work", $Work, "--http", "--port", "$Port")
+            if ($Bind) { $a += @("--host", $Bind) }
+            if ($AllowHost) { $a += @("--allow-host", $AllowHost) }
+        } else { $a = @("config", "--work", $Work, "--port", "$Port") }
+        if ($ReadOnly) { $a += "--read-only" }
+        $code = Invoke-Tool "sddmcp" $a
+    }
+
     "all" {
         Need-Work
         Step "1/3 원고 작성"
@@ -294,7 +322,7 @@ switch ($Command.ToLower()) {
     "build-tools" {
         $dest = Join-Path $Root "bin"
         New-Item -ItemType Directory -Force $dest | Out-Null
-        foreach ($t in "sddcheck", "sddrun", "sddgen") {
+        foreach ($t in "sddcheck", "sddrun", "sddgen", "sddmcp") {
             Step "빌드 $t"
             & dotnet publish (Join-Path $Root "tools\$t\$t.csproj") -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o $dest -nologo | Out-Host
             if ($LASTEXITCODE -ne 0) { throw "$t 빌드 실패(.NET 9 SDK와 NuGet 접근이 필요)" }
@@ -305,7 +333,7 @@ switch ($Command.ToLower()) {
 
     "pack" {
         # 전달용 zip = 저장소에 들어가는 파일 + bin\*.exe. 빌드 중간 산출물과 실행할 때마다 생기는 결과는 뺀다.
-        foreach ($t in "sddcheck", "sddrun", "sddgen") {
+        foreach ($t in "sddcheck", "sddrun", "sddgen", "sddmcp") {
             if (-not (Test-Path (Join-Path $Root "bin\$t.exe"))) { throw "bin\$t.exe 가 없습니다. 먼저 .\sdd.cmd build-tools 를 실행하세요." }
         }
         $zip = if ($Out) { [System.IO.Path]::GetFullPath($Out) } else { Join-Path $Root "dist\sdd-skillset-v$Version.zip" }

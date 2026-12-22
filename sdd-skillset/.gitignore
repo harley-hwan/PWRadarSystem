@@ -8,4 +8,4 @@ tools/*/obj/
 # 예제 작업 폴더에서 실행할 때마다 다시 생기는 것
 examples/*/70_verify/report.*
 examples/*/45_units/
-examples/*/80_output/SDD.docx
+examples/*/80_output/SDD.*

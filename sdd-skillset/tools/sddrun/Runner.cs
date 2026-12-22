@@ -38,6 +38,29 @@ public sealed class Runner
     }
 
     public string Skeleton(Unit u) => skel.Build(u);
+    public Facts Facts => fx;
+    /// <summary>단위 하나가 끝날 때마다 부른다(단위, 통과 여부). 진행률 표시용(sddmcp).</summary>
+    public Action<Unit, bool>? OnUnit;
+
+    /// <summary>LLM에 보낼 시스템·사용자 프롬프트(파일로 저장하지 않음).</summary>
+    public (string System, string User, bool Truncated) PromptFor(Unit u)
+    {
+        var (user, _, cut) = pb.Build(u, Skeleton(u));
+        return (pb.System, user, cut);
+    }
+
+    /// <summary>
+    /// 원고 쓰기 잠금. 명령 창의 sddrun과 MCP 서버(sddmcp)가 같은 작업 폴더의 원고·order.txt·issues.jsonl을 동시에 고치지 못하게 한다.
+    /// 프로세스가 갑자기 끝나도 운영체제가 파일을 닫으면서 풀린다.
+    /// </summary>
+    public static IDisposable LockWork(string work)
+    {
+        string p = Path.Combine(work, "45_units", ".write.lock");
+        Directory.CreateDirectory(Path.GetDirectoryName(p)!);
+        try { return new FileStream(p, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        { throw new InvalidOperationException("다른 프로세스(sddrun 또는 MCP 서버)가 이 작업 폴더의 원고를 쓰는 중이다. 끝난 뒤 다시 실행한다"); }
+    }
 
     // ------------------------------------------------------------------ 계획·상태
 
@@ -107,8 +130,10 @@ public sealed class Runner
     /// <summary>한 단위의 출력 줄을 한 번에 쓴다(동시 작성 때 줄이 섞이지 않게).</summary>
     void Say(params string[] lines) { lock (say) foreach (var l in lines) o.WriteLine(l); }
 
-    public int Write(IEnumerable<Unit> units, bool redo, bool dryRun, int? parallel = null)
+    /// <param name="ct">중단 요청. 진행 중인 단위는 끝까지 쓰고, 새 단위는 시작하지 않는다(끝난 단위의 원고는 남는다).</param>
+    public int Write(IEnumerable<Unit> units, bool redo, bool dryRun, int? parallel = null, CancellationToken ct = default)
     {
+        using var hold = dryRun ? null : LockWork(Ws.WorkDir);
         var llm = new LlmClient(Cfg);
         int failed = 0;
         var todo = new List<Unit>();
@@ -124,25 +149,29 @@ public sealed class Runner
         {
             foreach (var u in todo)
             {
+                if (ct.IsCancellationRequested) { o.WriteLine("중단 요청: 남은 단위를 쓰지 않고 멈춘다"); return 1; }
                 bool ok = u.UsesLlm ? WriteLlm(u, llm) : WriteScript(u);
                 if (!ok) failed++;
                 UpdateOrder();
+                OnUnit?.Invoke(u, ok);
             }
             return failed > 0 ? 1 : 0;
         }
         o.WriteLine($"동시 작성: 단위 {todo.Count}개를 최대 {n}개씩 LLM에 보낸다(writer.parallel). 끝난 순서대로 표시된다.");
         // 스크립트 단위는 LLM을 쓰지 않으므로 먼저 차례로 처리한다
-        foreach (var u in todo.Where(u => !u.UsesLlm)) { if (!WriteScript(u)) failed++; lock (io) UpdateOrder(); }
+        foreach (var u in todo.Where(u => !u.UsesLlm)) { bool ok = WriteScript(u); if (!ok) failed++; lock (io) UpdateOrder(); OnUnit?.Invoke(u, ok); }
         var t0 = DateTime.Now;
         try
         {
-            Parallel.ForEach(todo.Where(u => u.UsesLlm), new ParallelOptions { MaxDegreeOfParallelism = n }, u =>
+            Parallel.ForEach(todo.Where(u => u.UsesLlm), new ParallelOptions { MaxDegreeOfParallelism = n, CancellationToken = ct }, u =>
             {
                 bool ok = WriteLlm(u, llm);
                 if (!ok) Interlocked.Increment(ref failed);
                 lock (io) UpdateOrder();
+                OnUnit?.Invoke(u, ok);
             });
         }
+        catch (OperationCanceledException) { o.WriteLine("중단 요청: 남은 단위를 쓰지 않고 멈춘다"); return 1; }
         catch (AggregateException ae) { throw ae.InnerExceptions[0]; }
         o.WriteLine($"동시 작성 끝: {(DateTime.Now - t0).TotalSeconds:F0}초");
         return failed > 0 ? 1 : 0;
@@ -207,6 +236,7 @@ public sealed class Runner
     /// <summary>수동 모드: 사람이 채팅 도구에서 받은 응답을 검사한다. 실패하면 재작성 프롬프트를 만든다.</summary>
     public bool Accept(Unit u, string responsePath)
     {
+        using var hold = LockWork(Ws.WorkDir);
         string dir = Path.Combine(UnitsDir, u.Id);
         string sk = Skeleton(u);
         var c = Evaluate(u, sk, Txt.Read(responsePath), "stop");
@@ -220,6 +250,28 @@ public sealed class Runner
         foreach (var e in c.Errors.Take(10)) o.WriteLine("    " + e);
         o.WriteLine($"  재작성 프롬프트: {Path.Combine(dir, "repair.prompt.txt")} (채팅 도구에 보내고 응답을 다시 response.md로 저장)");
         return false;
+    }
+
+    /// <summary>
+    /// 원고 파일을 직접 고친 뒤 단위 검사를 다시 한다. 실패로 남아 있던 단위가 통과하면 완료로 바꾼다
+    /// (바꾸지 않으면 다음 write가 고친 원고를 덮어쓴다). 통과 여부와 남은 오류를 돌려준다.
+    /// </summary>
+    public (bool Ok, List<string> Errors) Recheck(Unit u)
+    {
+        using var hold = LockWork(Ws.WorkDir);
+        string text = Txt.Read(Path.Combine(MsDir, u.File));
+        var c = Evaluate(u, Skeleton(u), text + "\n@@ISSUES\n@@END\n", "stop");
+        if (c.Errors.Count > 0) return (false, c.Errors);
+        var r = Result(u);
+        if (r?.Str("status") == "ok") return (true, c.Errors);
+        var issues = (r?["issues"] as JsonArray ?? new()).Select(JsonExt.ScalarText).Where(s => s != null && !s.StartsWith("[재시도초과]")).Select(s => s!).ToList();
+        SaveIssues(u, issues.Select(s => { var m = Regex.Match(s, @"^\[([^\]]+)\]\s*(.*)$"); return m.Success ? (m.Groups[1].Value, m.Groups[2].Value) : ("기타", s); }).ToList());
+        Txt.Write(Path.Combine(UnitsDir, u.Id, "result.json"), new JsonObject
+        {
+            ["status"] = "ok", ["attempts"] = (int)(JsonExt.Num(r?["attempts"]) ?? 0), ["at"] = DateTime.Now.ToString("s"), ["edited"] = true,
+            ["errors"] = new JsonArray(), ["issues"] = new JsonArray(issues.Select(s => (JsonNode)JsonValue.Create(s)!).ToArray()),
+        }.ToJsonString(Report.Json));
+        return (true, c.Errors);
     }
 
     // ------------------------------------------------------------------ 검사

@@ -11,6 +11,8 @@ public sealed class VerifyOptions
     public bool Semantic;         // 예약(의미 검토는 파이프라인이 LLM으로 수행)
     public List<string> Sources = new();
     public string? Out;
+    /// <summary>아직 저장하지 않은 원고 내용(전체 경로 → 글). 고치기 전에 검증 결과가 나빠지는지 볼 때 쓴다(sddmcp manuscript_edit).</summary>
+    public Dictionary<string, string>? Overlay;
 }
 
 /// <summary>문단·셀·캡션 등 검사 대상 텍스트 한 조각.</summary>
@@ -84,7 +86,7 @@ public sealed partial class Verifier
                 if (f.Length == 0 || f.StartsWith("#")) continue;
                 string p = Path.Combine(ws.ManuscriptDir, f);
                 if (!File.Exists(p)) { Add("V-STR-01", Severity.Error, "order.txt", n, $"원고 파일 없음: {f}"); continue; }
-                Docs.Add(Manuscript.ParseFile(p));
+                Docs.Add(opt.Overlay != null && opt.Overlay.TryGetValue(Path.GetFullPath(p), out var ov) ? Manuscript.Parse(ov, p) : Manuscript.ParseFile(p));
             }
         }
         foreach (var d in Docs) { F.AddRange(d.ParseFindings); foreach (var b in d.Blocks) { b.Index = Blocks.Count; Blocks.Add(b); } }

@@ -36,7 +36,8 @@ sdd-skillset/
 ├─ bin/                    실행 파일(Windows x64, .NET 설치 불필요). zip에만 있고 git에는 없음
 │  ├─ sddrun.exe             하네스: 작업 폴더·색인·설계 지도 초안·작성 단위·골격·프롬프트·LLM 호출·재작성
 │  ├─ sddcheck.exe           원고 파서·검증기(구조·식별자·코드·사실·형식·문체 등 약 60개 검사)·코드 색인기
-│  └─ sddgen.exe             흐름도 그리기, 원고 → HWPX(HWP 템플릿 서식)·DOCX 조립(표지·목차 포함)
+│  ├─ sddgen.exe             흐름도 그리기, 원고 → HWPX(HWP 템플릿 서식)·DOCX 조립(표지·목차 포함)
+│  └─ sddmcp.exe             MCP 서버: 채팅 화면의 LLM이 위 도구들을 직접 부르게 함(선택)
 ├─ AGENTS.md               모든 LLM 호출에 넣는 공통 규칙
 ├─ templates/dapa-sdd/     방위사업청 SDD 템플릿: 원본 HWP(별첨1-5 SW기술문서-03)와 사양(template_spec.json, 검토 완료본)
 ├─ examples/pwradar-sdd/   완성 예제: PWRadarSystem SDD 작업 폴더(설계 지도·원고·그림·최종 DOCX)
@@ -50,9 +51,9 @@ sdd-skillset/
 │  ├─ figure-builder/        그림
 │  ├─ sdd-verifier/          검증 규칙 목록(check-catalog.md)
 │  └─ hwp-assembler/         한글 문서 조립
-├─ mcp/TOOLS.md            에이전트 하네스용 MCP 도구 명세(선택)
+├─ mcp/                    MCP 서버 연결 방법(README.md: LM Studio·Open WebUI·Qwen-Agent), 도구 명세(TOOLS.md)
 ├─ tools/                  실행 파일의 소스(C#, .NET 9) — 고칠 때만 필요
-│  ├─ sddrun/  sddcheck/(시험 사례 tests/ 포함)  sddgen/
+│  ├─ sddrun/  sddcheck/(시험 사례 tests/ 포함)  sddgen/  sddmcp/
 └─ .gitignore, .gitattributes   git 설정(실행 파일·zip·실행 결과 제외, 줄바꿈은 저장소 루트 규칙)
 ```
 
@@ -67,6 +68,8 @@ sdd-skillset/
 #   → 70_verify\report.md 확인, 80_output\SDD.hwpx(+ 검토용 SDD.docx)
 .\sdd.cmd hwp -Work D:\sdd-work\radar -Pdf
 #   → (한글이 설치된 PC) 차례 쪽 번호를 채워 SDD.hwp, SDD.pdf 로 저장
+.\sdd.cmd mcp -Work D:\sdd-work\radar
+#   → (선택) 채팅 화면에서 말로 시키고 싶을 때 LM Studio 등에 넣을 MCP 설정. 설명은 mcp\README.md
 ```
 
 ## 4. 설계 원칙
@@ -96,8 +99,9 @@ sdd-skillset/
 | 그림 | 흐름도만 자동 | 구조도 등은 사람이 PNG로 넣는다 |
 | 조립 | HWPX·DOCX 구현 | HWPX는 HWP 템플릿의 서식 정의를 그대로 씀(템플릿 HWPX 변환 불필요). `sdd.cmd hwp`가 한글로 HWP·PDF 저장과 차례 쪽 번호 채우기 |
 | 동시 작성 | 구현 | `writer.parallel`/`-Parallel N`. LLM 호출만 겹치고 검증·저장은 차례로(결과는 순차 실행과 같음) |
+| MCP 서버 | 구현 | `sddmcp`. 도구 16개(조회 9, 실행 7), stdio·Streamable HTTP. 게이트 승인과 설계 지도 수정은 일부러 뺐다(`mcp/TOOLS.md` 5절) |
 
-검증 상태: 검증기 시험 사례 12개 통과, 모의 LLM으로 PWRadarSystem(작성 단위 153개)과 시험용 소형 예제를 처음부터 끝까지 돌려 검증 오류 0·DOCX 형식 오류 0을 확인했다. 완성 예제(`examples/pwradar-sdd`)는 검증 오류 0이고, 다시 조립하면 저장된 DOCX와 본문이 같다. 같은 예제의 HWPX(구역 2, 문단 14,778, 표 389, 그림 48)는 `sddgen validate` 구조 오류 0이다. **HWPX를 한글에서 열어 본 것과 `sdd.cmd hwp`(한글 자동화)는 한글이 없는 PC에서 만들어 아직 확인하지 못했다.** 동시 작성은 모의 서버에서 결과가 순차 실행과 같음을 확인했다. **실제 로컬 모델로는 아직 돌려 보지 않았다.** 첫 실사용 때 `local-llm-operation.md` 7절의 모델 비교 절차로 모델을 고르고, 몇 단위를 먼저 돌려 결과를 사람이 읽어 보는 것을 권한다.
+검증 상태: 검증기 시험 사례 12개 통과, 모의 LLM으로 PWRadarSystem(작성 단위 153개)과 시험용 소형 예제를 처음부터 끝까지 돌려 검증 오류 0·DOCX 형식 오류 0을 확인했다. 완성 예제(`examples/pwradar-sdd`)는 검증 오류 0이고, 다시 조립하면 저장된 DOCX와 본문이 같다. 같은 예제의 HWPX(구역 2, 문단 14,778, 표 389, 그림 48)는 `sddgen validate` 구조 오류 0이다. **HWPX를 한글에서 열어 본 것과 `sdd.cmd hwp`(한글 자동화)는 한글이 없는 PC에서 만들어 아직 확인하지 못했다.** 동시 작성은 모의 서버에서 결과가 순차 실행과 같음을 확인했다. MCP 서버는 공식 SDK 클라이언트와 원시 JSON-RPC로 두 전송 방식 모두 작성부터 조립까지 확인했지만, **LM Studio·Open WebUI·Qwen-Agent에 실제로 붙여 보지는 못했다.** **실제 로컬 모델로는 아직 돌려 보지 않았다.** 첫 실사용 때 `local-llm-operation.md` 7절의 모델 비교 절차로 모델을 고르고, 몇 단위를 먼저 돌려 결과를 사람이 읽어 보는 것을 권한다.
 
 ## 6. 고치고 싶을 때 어느 파일을
 
@@ -112,6 +116,7 @@ sdd-skillset/
 | 절별 작성 지침 | `skills/sdd-section-writer/references/chapter-guide-dapa-sdd.md` 또는 템플릿 사양 노드의 `guidance` |
 | 다른 템플릿 | `templates/` 아래에 사양을 새로 만들고 `sddrun init --template`. HWPX 서식은 `project.yaml`의 `document: template_hwp:`(또는 `build -Template`)로 그 .hwp를 가리킨다. 역할별 스타일 대응은 `bin\sddgen.exe styles <템플릿.hwp>`로 확인 |
 | 동시 작성 수·모델별 권장 설정 | `project.yaml` → `writer: parallel:`, `llm: extra:`. `skills/sdd-section-writer/references/local-llm-operation.md` 2.3·8절 |
+| MCP 도구의 설명·동작 | `tools/sddmcp/QueryTools.cs`, `RunTools.cs`(`mcp/TOOLS.md` 6절) |
 | 검사 규칙 자체 | `tools/sddcheck` 소스를 고치고 `sdd.cmd build-tools`(.NET 9 SDK 필요), `sdd.cmd selftest`와 `sdd.cmd verify -Work examples\pwradar-sdd`로 회귀 확인 |
 | 전달용 zip 다시 만들기 | `sdd.ps1` 맨 위 `$Version`과 아래 변경 이력을 올리고 `sdd.cmd pack` |
 
@@ -129,3 +134,4 @@ sdd-skillset/
 |---|---|---|
 | v1.0 | 2026-12-11 | 첫 전달본. 하네스(sddrun)·검증기(sddcheck)·조립기(sddgen)·실행기(sdd.cmd, `pack` 포함), 방위사업청 SDD 템플릿 원본·사양, 프롬프트 틀·퓨샷·실수 목록, 입문 설명서·전달 안내, 완성 예제(PWRadarSystem SDD) |
 | v1.1 | 2026-12-17 | HWPX 조립(HWP 템플릿 서식 정의를 직접 읽음, `build -Format all|docx|hwpx -Template`), `sddgen styles`·`validate .hwpx`, 한글 자동화 저장 `sdd.cmd hwp [-Pdf]`(차례 쪽 번호 채우기), 동시 작성 `writer.parallel`/`-Parallel N`, Qwen3.8-Flash-Next 권장 설정(`local-llm-operation.md` 8절), `doctor`의 한글·템플릿 점검 |
+| v1.2 | 2026-12-22 | MCP 서버 `sddmcp`(LM Studio·Open WebUI·Qwen-Agent 등에서 상태 조회, 코드·근거 검색, 작성, 고치기, 검증, 조립), `sdd.cmd mcp`, `selftest` 7단계. 명령 창과 MCP 서버가 같은 원고를 동시에 쓰지 못하게 하는 잠금 |

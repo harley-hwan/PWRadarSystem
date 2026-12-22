@@ -61,7 +61,7 @@ SDD(소프트웨어설계기술서)는 장·절 구조와 표 형식이 엄격�
 sdd.cmd doctor
 ```
 
-`[OK]`가 실행 파일 3개와 스킬 문서에 나오면 된다. 한글은 "확인 필요"여도 괜찮다.
+`[OK]`가 실행 파일 4개와 스킬 문서에 나오면 된다. 한글은 "확인 필요"여도 괜찮다.
 
 ### 3.4 자체 시험
 
@@ -313,6 +313,16 @@ sdd.cmd prompt -Work D:\sdd-work\radar -Unit 4.1.1.1
 
 단위가 많으면 시간이 많이 드니, 가능하면 서버 API를 쓰는 것이 좋다.
 
+### 6.1 채팅 화면에서 말로 시키기 (MCP, 선택)
+
+LM Studio나 Open WebUI처럼 MCP를 지원하는 채팅 화면이면, 복사해 붙이는 대신 모델이 이 도구를 직접 부르게 할 수 있다. "남은 단위 써 줘", "이 문장 고쳐 줘", "검증 오류 고쳐 줘"처럼 말하면 된다. 5장 1~3단계(작업 폴더, `project.yaml`, 설계 지도)를 마친 뒤:
+
+```
+sdd.cmd mcp -Work D:\sdd-work\radar
+```
+
+보여 주는 설정을 채팅 프로그램에 넣는다. 프로그램별 방법과 주의할 점은 `mcp\README.md`에 있다. 문서 전체를 쓰는 일은 채팅에서 시켜도 6단계와 같은 하네스가 하므로 결과가 다르지 않다.
+
 ---
 
 ## 7. 작업 폴더 안내
@@ -376,6 +386,8 @@ sdd.cmd prompt -Work D:\sdd-work\radar -Unit 4.1.1.1
 | `sdd.cmd hwp -Work W [-Pdf] [-NoToc] [-Out F]` | 한글로 SDD.hwpx를 열어 차례 쪽 번호를 채우고 .hwp(.pdf) 저장 |
 | `sdd.cmd all -Work W` | 작성 → 검증 → 조립 |
 | `sdd.cmd prompt / accept -Work W -Unit U` | 수동 모드 |
+| `sdd.cmd mcp -Work W [-ReadOnly]` | 채팅 프로그램(LM Studio 등)에 넣을 MCP 설정 보기 |
+| `sdd.cmd mcp -Work W -Http [-Port P] [-Bind IP] [-AllowHost H]` | Open WebUI용 MCP 서버 켜기 |
 | `sdd.cmd build-tools` | 소스에서 실행 파일 다시 만들기(.NET 9 SDK 필요) |
 | `sdd.cmd pack [-Out F]` | 전달용 zip과 SHA-256 만들기(`dist\`) |
 

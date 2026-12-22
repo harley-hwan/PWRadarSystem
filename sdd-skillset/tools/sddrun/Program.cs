@@ -140,7 +140,7 @@ public static class Program
         }
     }
 
-    static List<Unit> Select(Runner r, List<string> ids, string? from)
+    public static List<Unit> Select(Runner r, List<string> ids, string? from)
     {
         if (ids.Count > 0)
         {

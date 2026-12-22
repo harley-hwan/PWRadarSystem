@@ -6,8 +6,8 @@
 
 | 파일 | 내용 | 크기 |
 |---|---|---|
-| `sdd-skillset-v1.1.zip` | 스킬 세트 전체(실행 파일, 실행기, 스킬 문서, 템플릿 원본·사양, 소스, 시험 사례, 완성 예제) | 약 100 MB |
-| `sdd-skillset-v1.1.zip.sha256.txt` | 압축 파일의 SHA-256 해시(전달 중 손상·변조 확인용) | 1 KB |
+| `sdd-skillset-v1.2.zip` | 스킬 세트 전체(실행 파일, 실행기, 스킬 문서, 템플릿 원본·사양, 소스, 시험 사례, 완성 예제) | 약 140 MB |
+| `sdd-skillset-v1.2.zip.sha256.txt` | 압축 파일의 SHA-256 해시(전달 중 손상·변조 확인용) | 1 KB |
 
 두 파일은 스킬 세트 폴더에서 `sdd.cmd pack`을 실행하면 `dist\`에 만들어진다. 압축 파일 안의 구성은 `README.md` 2절에 있다. 받은 사람은 이 두 파일만 있으면 되고, 별도 설치 프로그램은 없다(.NET 런타임도 실행 파일에 들어 있다).
 
@@ -33,12 +33,12 @@
 받은 뒤 해시 확인(PowerShell):
 
 ```powershell
-Get-FileHash .\sdd-skillset-v1.1.zip -Algorithm SHA256
+Get-FileHash .\sdd-skillset-v1.2.zip -Algorithm SHA256
 ```
 
 출력의 Hash 값이 `.sha256.txt`의 값과 같아야 한다.
 
-**외부 통신에 대해**: 실행 파일은 `project.yaml`에 적은 LLM 서버 주소로만 HTTP 요청을 보낸다. 그 밖의 인터넷 접속, 사용 기록 전송은 없다. `bin\*.exe`를 다시 만들 때(`sdd.cmd build-tools`)만 NuGet 패키지 저장소 접근이 필요하다.
+**외부 통신에 대해**: 실행 파일은 `project.yaml`에 적은 LLM 서버 주소로만 HTTP 요청을 보낸다. 그 밖의 인터넷 접속, 사용 기록 전송은 없다. MCP 서버(`sddmcp.exe`)는 켰을 때만 돌고, HTTP 방식도 기본은 그 PC 안에서만 접속된다(다른 PC에 열려면 토큰이 있어야 켜진다). `bin\*.exe`를 다시 만들 때(`sdd.cmd build-tools`)만 NuGet 패키지 저장소 접근이 필요하다.
 
 ## 3. 받는 사람이 준비할 것 (점검표)
 
@@ -74,10 +74,10 @@ Get-FileHash .\sdd-skillset-v1.1.zip -Algorithm SHA256
 
 ## 6. 전달할 때 함께 보낼 안내문 (예시)
 
-> 제목: SDD 자동 작성 도구(스킬 세트) v1.1 전달
+> 제목: SDD 자동 작성 도구(스킬 세트) v1.2 전달
 >
 > 로컬 LLM으로 SDD(소프트웨어설계기술서) 초안을 만드는 도구입니다.
-> - 파일: sdd-skillset-v1.1.zip(약 100 MB), sdd-skillset-v1.1.zip.sha256.txt
+> - 파일: sdd-skillset-v1.2.zip(약 140 MB), sdd-skillset-v1.2.zip.sha256.txt
 > - 위치: (파일 서버 경로)
 > - 시작: 압축을 풀고 `sdd.cmd selftest` → `GETTING_STARTED.md`를 따라 하시면 됩니다.
 > - 필요한 것: 사내 LLM 서버(컨텍스트 32k 이상), 한글(HWP 저장용).
@@ -92,6 +92,7 @@ Get-FileHash .\sdd-skillset-v1.1.zip -Algorithm SHA256
 | 템플릿 | 방위사업청 SDD(SW기술문서-03) 사양만 들어 있음. 다른 템플릿은 사양을 사람이 만들어야 함 |
 | HWP 출력 | 템플릿 서식의 HWPX를 만들고 `sdd.cmd hwp`(한글 자동화)로 HWP·PDF 저장과 차례 쪽 번호 채우기. **HWPX를 한글에서 열어 본 것과 한글 자동화는 한글이 없는 PC에서 만들어 미확인.** 첫 사용 때 한글에서 쪽 나눔·표·그림·차례를 확인 |
 | 동시 작성 | `writer.parallel`. 모의 서버로만 확인(결과는 순차와 같음). 실제 서버의 동시 처리 수에 맞춰 정한다 |
+| MCP 서버 | 채팅 화면의 LLM이 도구를 직접 부르게 하는 선택 기능(`mcp\README.md`). 시험용 클라이언트로만 확인했고 **LM Studio·Open WebUI·Qwen-Agent에 붙이는 것과 실제 모델의 도구 선택은 미확인.** 외부 서비스의 모델에 연결하면 소스 발췌가 밖으로 나가므로 로컬 모델에만 연결 |
 | 그림 | 흐름도만 자동. 구조도·시퀀스도 등은 사람이 그려 넣음 |
 | 설계 분해 | 초안(파일 = CSU)만 자동. 사람이 다듬어야 문서다운 구조가 됨 |
 | 코드 색인 | C/C++·Python 정규식 기반 간이 색인. 매크로가 복잡한 코드는 함수를 놓칠 수 있음(`20_code\symbols.jsonl` 확인) |
@@ -99,7 +100,7 @@ Get-FileHash .\sdd-skillset-v1.1.zip -Algorithm SHA256
 
 ## 8. 유지보수
 
-- 버전: v1.1 (2026-12-17). 고칠 때마다 `README.md` 맨 아래에 변경 이력을 한 줄씩 남기고, `sdd.ps1` 맨 위의 `$Version`을 올린 뒤 `sdd.cmd pack`으로 새 zip을 만든다.
+- 버전: v1.2 (2026-12-22). 고칠 때마다 `README.md` 맨 아래에 변경 이력을 한 줄씩 남기고, `sdd.ps1` 맨 위의 `$Version`을 올린 뒤 `sdd.cmd pack`으로 새 zip을 만든다.
 - 프롬프트·지침·예문 같은 **문서만 고칠 때**는 빌드가 필요 없다. 고친 뒤 `sdd.cmd selftest`로 깨지지 않았는지 확인한다.
 - **실행 파일 소스(tools\)를 고칠 때**는 .NET 9 SDK가 있는 PC에서 `sdd.cmd build-tools` → `sdd.cmd selftest`(검증기 시험 사례 포함) → `sdd.cmd verify -Work examples\pwradar-sdd`(오류 0이어야 함).
 - 실제 문서 작성에서 모델이 자주 틀리는 것은 `common-mistakes.md`에 "잘못 / 바르게 / 미리 막기" 형식으로 더해 간다. 이 파일이 쌓일수록 재작성 횟수가 준다.
